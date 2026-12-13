@@ -1,0 +1,57 @@
+# Slice Rush
+
+An original fruit-slicing arcade game for Android, made with Unity 6.7 LTS and URP.
+"Slice Rush" is a code name.
+
+## Getting started
+
+1. Install Unity **6000.7.0f1** with Android Build Support, the SDK and NDK tools, and OpenJDK.
+2. Install [Git LFS](https://git-lfs.com), then clone the repository.
+3. Create `.claude/unity-path.txt` with one line: the full path of your Unity executable. The file
+   is not committed, because it differs on every computer.
+   - Linux: `/home/you/UnityDev/Editor/6000.7.0f1/Editor/Unity`
+   - Windows: `C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe`
+4. Open the project, open `Assets/_Project/Scenes/Boot.unity` and press Play. Always start from
+   Boot, because that is where the services are registered.
+
+## Command line
+
+Close the Unity Editor first. Every script prints PASS or FAIL and exits non-zero on failure.
+
+| Task | Linux / macOS | Windows |
+|---|---|---|
+| Compile | `tools/compile.sh` | `tools/compile.ps1` |
+| EditMode tests | `tools/test-edit.sh` | `tools/test-edit.ps1` |
+| PlayMode tests | `tools/test-play.sh` | `tools/test-play.ps1` |
+| Run a day's setup | `tools/setup-day.sh 1` | `tools/setup-day.ps1 1` |
+
+Logs and test results go to `Logs/`.
+
+## Setup menu
+
+**Slice Rush > Setup > Day 1** applies the project settings, adds the TextMeshPro essentials, and
+creates the Boot and Game scenes. It is safe to run again: it updates what it made and keeps
+anything you added.
+
+## Where things are
+
+| Folder | Contents |
+|---|---|
+| `Assets/_Project/Scripts/Core` | State machine, event bus, service locator, logging, boot |
+| `Assets/_Project/Scripts/Services` | Saving, audio and haptics |
+| `Assets/_Project/Scripts/Data` | ScriptableObject types and save data |
+| `Assets/_Project/Scripts/Gameplay` | Camera bounds, and gameplay from Day 2 |
+| `Assets/_Project/Editor` | Setup scripts |
+| `Assets/_Project/Tests` | EditMode and PlayMode tests |
+
+Project rules are in `CLAUDE.md`, progress in `PROGRESS.md`, and the reasons behind choices in
+`DECISIONS.md`.
+
+## Troubleshooting
+
+**Package downloads fail with `ETIMEDOUT`.** On a slow connection, Unity's package manager gives up
+on a server after a quarter of a second. Raise the limit for that session, then try again:
+
+```bash
+export NODE_OPTIONS="--network-family-autoselection-attempt-timeout=10000"
+```
