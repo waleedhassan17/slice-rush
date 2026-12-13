@@ -33,5 +33,24 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 1 complete.");
         }
+
+        /// <summary>Creates the Blade with its settings and material, and places it in the Game scene.</summary>
+        [MenuItem(MenuRoot + "Day 2", priority = 2)]
+        public static void RunDay2()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            AssetFactory.CreateAssetIfMissing<BladeSettings>(AssetPaths.BladeSettings);
+            AssetFactory.CreateMaterialIfMissing(AssetPaths.BladeMaterial, AssetPaths.BladeShader);
+            AssetDatabase.SaveAssets();
+            BladePrefabBuilder.Build();
+            SceneBuilder.PlaceInGameScene(AssetPaths.BladePrefab, "Gameplay");
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 2 complete.");
+        }
     }
 }

@@ -74,6 +74,27 @@ namespace SliceRush.Tests.EditMode
         }
 
         [Test]
+        public void BladePrefabIsCompleteAndInTheGameScene()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Blade.prefab");
+            Assert.That(prefab.GetComponent<BladeInput>(), Is.Not.Null);
+            Assert.That(prefab.GetComponent<Blade>().Settings, Is.Not.Null);
+            Assert.That(prefab.GetComponent<BladeDebugDraw>().enabled, Is.False);
+
+            BladeTrailRenderer trail = prefab.GetComponentInChildren<BladeTrailRenderer>();
+            Assert.That(new SerializedObject(trail).FindProperty("_blade").objectReferenceValue, Is.EqualTo(prefab.GetComponent<Blade>()));
+            Material material = trail.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(material.shader.name, Is.EqualTo("Slice Rush/Blade Trail"));
+            Assert.That(material.shader.isSupported || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null, Is.True);
+
+            EditorSceneManager.OpenScene(GameScene, OpenSceneMode.Single);
+            Transform gameplay = GameObject.Find("Gameplay").transform;
+            Assert.That(gameplay.GetComponentsInChildren<Blade>(true).Length, Is.EqualTo(1));
+            GameObject placed = gameplay.GetComponentInChildren<Blade>(true).gameObject;
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(placed), Is.EqualTo(prefab));
+        }
+
+        [Test]
         public void GameSceneHasTheCameraAndRoots()
         {
             Scene scene = EditorSceneManager.OpenScene(GameScene, OpenSceneMode.Single);

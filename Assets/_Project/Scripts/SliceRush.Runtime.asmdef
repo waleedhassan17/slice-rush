@@ -4,6 +4,7 @@
   "references": [
     "Unity.InputSystem",
     "Unity.TextMeshPro",
+    "UnityEngine.UI",
     "PrimeTween.Runtime"
   ],
   "includePlatforms": [],

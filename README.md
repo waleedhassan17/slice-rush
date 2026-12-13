@@ -23,15 +23,19 @@ Close the Unity Editor first. Every script prints PASS or FAIL and exits non-zer
 | Compile | `tools/compile.sh` | `tools/compile.ps1` |
 | EditMode tests | `tools/test-edit.sh` | `tools/test-edit.ps1` |
 | PlayMode tests | `tools/test-play.sh` | `tools/test-play.ps1` |
-| Run a day's setup | `tools/setup-day.sh 1` | `tools/setup-day.ps1 1` |
+| Run a day's setup | `tools/setup-day.sh 2` | `tools/setup-day.ps1 2` |
 
 Logs and test results go to `Logs/`.
 
 ## Setup menu
 
 **Slice Rush > Setup > Day 1** applies the project settings, adds the TextMeshPro essentials, and
-creates the Boot and Game scenes. It is safe to run again: it updates what it made and keeps
-anything you added.
+creates the Boot and Game scenes.
+
+**Slice Rush > Setup > Day 2** creates the blade's settings, material and prefab, and places the Blade in
+the Game scene.
+
+Run them in order. They are safe to run again: they update what they made and keep anything you added.
 
 ## Where things are
 
@@ -40,12 +44,12 @@ anything you added.
 | `Assets/_Project/Scripts/Core` | State machine, event bus, service locator, logging, boot |
 | `Assets/_Project/Scripts/Services` | Saving, audio and haptics |
 | `Assets/_Project/Scripts/Data` | ScriptableObject types and save data |
-| `Assets/_Project/Scripts/Gameplay` | Camera bounds, and gameplay from Day 2 |
+| `Assets/_Project/Scripts/Gameplay` | Camera bounds and the blade |
 | `Assets/_Project/Editor` | Setup scripts |
 | `Assets/_Project/Tests` | EditMode and PlayMode tests |
 
 Project rules are in `CLAUDE.md`, progress in `PROGRESS.md`, and the reasons behind choices in
-`DECISIONS.md`.
+`DECISIONS.md`. `PLAYTEST.md` lists what to try by hand, and `ORIGINALITY.md` how we stay original.
 
 ## Troubleshooting
 

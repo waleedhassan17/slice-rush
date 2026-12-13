@@ -50,6 +50,22 @@ namespace SliceRush.EditorTools
             };
         }
 
+        /// <summary>
+        /// Puts an instance of a prefab under one of the Game scene's root objects, unless there is one.
+        /// </summary>
+        public static void PlaceInGameScene(string prefabPath, string rootName)
+        {
+            Scene scene = OpenOrCreate(AssetPaths.GameScene);
+            var prefab = AssetFactory.LoadRequired<GameObject>(prefabPath);
+            Transform root = FindOrCreateRoot(scene, rootName, out _).transform;
+            if (root.Find(prefab.name) == null)
+            {
+                PrefabUtility.InstantiatePrefab(prefab, root);
+            }
+
+            Save(scene, AssetPaths.GameScene);
+        }
+
         private static void BuildBoot()
         {
             Scene scene = OpenOrCreate(AssetPaths.BootScene);
@@ -58,7 +74,10 @@ namespace SliceRush.EditorTools
 
             Bootstrapper bootstrapper = FindOrCreateRoot(scene, "Bootstrapper", out _).GetOrAdd<Bootstrapper>();
             var serialized = new SerializedObject(bootstrapper);
-            serialized.FindProperty("_config").objectReferenceValue = LoadRequired<GameConfig>(AssetPaths.GameConfig);
+            // Load assets only once the scene is open. Opening a scene unloads assets that nothing uses yet,
+            // which would turn a reference loaded earlier into null.
+            serialized.FindProperty("_config").objectReferenceValue =
+                AssetFactory.LoadRequired<GameConfig>(AssetPaths.GameConfig);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             Save(scene, AssetPaths.BootScene);
@@ -74,7 +93,7 @@ namespace SliceRush.EditorTools
 
             BuildCamera(scene);
             BuildLight(scene);
-            BuildBackground(scene, LoadRequired<Material>(AssetPaths.BackgroundMaterial));
+            BuildBackground(scene, AssetFactory.LoadRequired<Material>(AssetPaths.BackgroundMaterial));
             foreach (string root in GameRoots)
             {
                 FindOrCreateRoot(scene, root, out _);
@@ -136,14 +155,6 @@ namespace SliceRush.EditorTools
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        // Call this only once the scene is open. Opening a scene unloads assets that nothing uses yet,
-        // which would turn a reference loaded earlier into null.
-        private static T LoadRequired<T>(string path) where T : Object
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            return asset != null ? asset : throw new FileNotFoundException("A setup asset is missing.", path);
-        }
-
         private static Scene OpenOrCreate(string path)
         {
             return File.Exists(path)
@@ -175,11 +186,6 @@ namespace SliceRush.EditorTools
 
             created = true;
             return new GameObject(name);
-        }
-
-        private static T GetOrAdd<T>(this GameObject target) where T : Component
-        {
-            return target.TryGetComponent(out T component) ? component : target.AddComponent<T>();
         }
     }
 }

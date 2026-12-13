@@ -3,6 +3,9 @@
   "rootNamespace": "SliceRush.Tests.PlayMode",
   "references": [
     "SliceRush.Runtime",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
+    "UnityEngine.UI",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

@@ -59,3 +59,43 @@ Newest day last. Each entry says what was chosen and why.
   additions are kept.
 - **The backdrop is 40 x 18 units, 10 units behind the fruit.** That covers screens wider than 21:9.
 - **The backdrop is plain dark blue** until the art pass.
+
+## Day 2 (2026-12-13)
+
+### Differences from the work order
+
+- **Touch samples come from `Finger.touchHistory`, not `Touch.history`.** Both hold the same samples,
+  but `Touch.history` allocates memory when the touch is still active.
+- **Unity's merging of touch moves is switched off** (`disableRedundantEventsMerging`). By default
+  Unity keeps only one move per frame, so there would be no samples in between to read.
+- **The debug flag is the BladeDebugDraw checkbox.** When it is off, none of its code runs.
+- **Two settings were added:** the share of the cutting speed at which cutting stops, and how long a
+  finger can send nothing before it counts as still.
+
+### Input
+
+- **The mouse gives one position per frame.** Sub-frame sampling applies to touch only.
+- **A second finger never takes over a swipe.** It is ignored until it lifts and touches again.
+
+### Blade
+
+- **Speed is worked out per sample, from the sample's own time.** Frame time is never used, which is
+  why the same movement cuts the same at any frame rate.
+- **Cutting starts above 10 units per second and stops below 7.** The screen is about 7.3 units high.
+  These are starting values and need tuning on a phone.
+- **BladeStarted and BladeEnded mean finger down and finger up,** not the start and end of cutting.
+- **BladeSegments is only valid during the event.** It is a view of an array that is reused every
+  frame, which avoids allocating. Listeners must copy what they want to keep.
+- **The blade works in every game state** because there is no menu yet. Later it should be on only
+  while playing.
+
+### Trail
+
+- **The drawn trail curves between samples, but cuts use the straight lines.** With straight lines, a
+  fast arc showed visible corners. Cutting still follows exactly what the finger reported.
+- **An old trail finishes fading after a lift,** as its own strip, even if a new touch has started.
+- **The trail draws on top of everything,** so fruit never hides the blade.
+
+### Repository
+
+- **The repository is public.** Commits use GitHub's no-reply address to keep the email address private.

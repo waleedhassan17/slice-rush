@@ -38,6 +38,22 @@ namespace SliceRush.EditorTools
             Create(material, path);
         }
 
+        /// <summary>Creates a material with a shader's default values, unless it exists.</summary>
+        public static void CreateMaterialIfMissing(string path, string shaderPath)
+        {
+            if (!File.Exists(path))
+            {
+                Create(new Material(LoadRequired<Shader>(shaderPath)), path);
+            }
+        }
+
+        /// <summary>Loads an asset, or throws if it doesn't exist.</summary>
+        public static T LoadRequired<T>(string path) where T : Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            return asset != null ? asset : throw new FileNotFoundException("A setup asset is missing.", path);
+        }
+
         private static void Create(Object asset, string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
