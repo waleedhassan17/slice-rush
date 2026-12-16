@@ -52,5 +52,32 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 2 complete.");
         }
+
+        /// <summary>
+        /// Creates the launch and pool settings and the placeholder Fruit, and places the GameplaySystems
+        /// object in the Game scene.
+        /// </summary>
+        [MenuItem(MenuRoot + "Day 3", priority = 3)]
+        public static void RunDay3()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            AssetFactory.CreateAssetIfMissing<LaunchSettings>(AssetPaths.LaunchSettings);
+            AssetFactory.CreateAssetIfMissing<TemporarySpawnerSettings>(AssetPaths.TemporarySpawnerSettings);
+            AssetFactory.CreateAssetIfMissing<PoolConfig>(AssetPaths.PoolConfig);
+            FruitPrefabBuilder.CreateMaterials();
+            AssetDatabase.SaveAssets();
+
+            FruitPrefabBuilder.Build();
+            GameplaySystemsBuilder.EnsureFruitPoolEntry();
+            AssetDatabase.SaveAssets();
+            GameplaySystemsBuilder.BuildInGameScene();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 3 complete.");
+        }
     }
 }

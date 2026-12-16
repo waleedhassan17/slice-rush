@@ -49,5 +49,21 @@ namespace SliceRush.Tests.EditMode
         {
             Assert.Throws<ArgumentNullException>(() => ServiceLocator.Register<IAudioService>(null));
         }
+
+        [Test]
+        public void UnregisterRemovesTheServiceOnlyIfItIsTheRegisteredOne()
+        {
+            var first = new NullAudioService();
+            var second = new NullAudioService();
+            ServiceLocator.Register<IAudioService>(first);
+            ServiceLocator.Register<IAudioService>(second);
+
+            Assert.That(ServiceLocator.Unregister<IAudioService>(first), Is.False, "An old service must not remove its replacement.");
+            Assert.That(ServiceLocator.Get<IAudioService>(), Is.SameAs(second));
+
+            Assert.That(ServiceLocator.Unregister<IAudioService>(second), Is.True);
+            Assert.That(ServiceLocator.TryGet(out IAudioService _), Is.False);
+            Assert.That(ServiceLocator.Unregister<IAudioService>(second), Is.False);
+        }
     }
 }

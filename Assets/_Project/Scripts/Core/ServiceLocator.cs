@@ -19,6 +19,18 @@ namespace SliceRush.Core
             Services[typeof(TService)] = service ?? throw new ArgumentNullException(nameof(service));
         }
 
+        /// <summary>
+        /// Removes a service, but only if it is the one registered. A service that was already replaced
+        /// stays. Returns whether anything was removed. Call it when a scene object that registered
+        /// itself is destroyed.
+        /// </summary>
+        public static bool Unregister<TService>(TService service) where TService : class
+        {
+            return Services.TryGetValue(typeof(TService), out object found)
+                && ReferenceEquals(found, service)
+                && Services.Remove(typeof(TService));
+        }
+
         /// <summary>Returns a service, or throws if it was never registered.</summary>
         public static TService Get<TService>() where TService : class
         {

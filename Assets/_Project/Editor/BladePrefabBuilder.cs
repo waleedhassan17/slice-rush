@@ -48,7 +48,7 @@ namespace SliceRush.EditorTools
         {
             root.GetOrAdd<BladeInput>();
             Blade blade = root.GetOrAdd<Blade>();
-            SetReference(blade, "_settings", AssetFactory.LoadRequired<BladeSettings>(AssetPaths.BladeSettings));
+            AssetFactory.SetReference(blade, "_settings", AssetFactory.LoadRequired<BladeSettings>(AssetPaths.BladeSettings));
 
             BladeDebugDraw debugDraw = root.GetOrAdd<BladeDebugDraw>();
             if (!exists)
@@ -64,7 +64,7 @@ namespace SliceRush.EditorTools
                 trail.SetParent(root.transform, false);
             }
 
-            SetReference(trail.gameObject.GetOrAdd<BladeTrailRenderer>(), "_blade", blade);
+            AssetFactory.SetReference(trail.gameObject.GetOrAdd<BladeTrailRenderer>(), "_blade", blade);
 
             MeshRenderer renderer = trail.gameObject.GetOrAdd<MeshRenderer>();
             renderer.sharedMaterial = AssetFactory.LoadRequired<Material>(AssetPaths.BladeMaterial);
@@ -72,13 +72,6 @@ namespace SliceRush.EditorTools
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-        }
-
-        private static void SetReference(Component target, string field, Object value)
-        {
-            var serialized = new SerializedObject(target);
-            serialized.FindProperty(field).objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

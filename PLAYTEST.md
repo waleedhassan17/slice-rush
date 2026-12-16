@@ -41,3 +41,37 @@ always cut, and a slow drag never? With the debug view on, does the counter go a
 
 To tune the feel, change `Assets/_Project/ScriptableObjects/BladeSettings.asset` while playing. Start
 with **Min Cut Speed** and **Trail Lifetime**. Changes to this asset stay after you stop.
+
+## Day 3
+
+Fruit launches now. These checks are about how it looks and feels, and take about ten minutes. Start from
+`Boot.unity` each time.
+
+1. **Setup:** run **Slice Rush > Setup > Day 3**. It should finish without errors. Run it a second time:
+   `git status` should show nothing new.
+2. **Launching:** press Play. Orange balls should fly up from below the screen about once a second, sometimes two or
+   three together. Each should rise in a smooth arc, peak between a little over half way up and near the top of the
+   screen (55 to 85 percent of its height), and fall back out of the bottom. None should leave through the left or right side.
+3. **Spin and size:** each ball should turn, which you can see from the small green block on it. Sizes should
+   differ a little, and the directions of spin should be mixed.
+4. **Screen shapes:** in the Game view, try 16:9, 20:9 and 4:3. The arcs should always stay inside the sides.
+5. **Pools:** in the Hierarchy, look under **Pools > Pool Fruit**. There should be 24 balls, and the ones in the air
+   are the active ones. The Console should not say a pool "ran out of objects".
+6. **Gameplay speed:** while playing, select **Systems > GameplaySystems** and drag **Scale** on **Gameplay Clock**.
+   0.25 should be slow motion. 0 should freeze the balls in mid air. The blade trail should still behave normally,
+   because it doesn't use gameplay time. Put it back to 1.
+7. **Debug view:** while playing, tick **Launch Debug Draw** on the same object and turn on **Gizmos** in the Game
+   view. You should see a green frame (the area a launch may use), two yellow lines (the band the peaks fall in), a
+   cyan arc and a small circle at the peak for each ball, and a red circle the size of each ball. A magenta
+   square should stay inside its ball all the way along. Text at the top left, under the blade's, shows how many
+   are in play.
+8. **Repeatable runs:** set **Seed** on `TemporarySpawnerSettings` to 5 and press Play twice. The first few launches
+   should be the same both times. Set it back to 0.
+
+**On a phone, once there is a build:** are the arcs long enough to swipe at comfortably? Is one launch a second too
+quick or too slow? Do three at once look fair? Does a fruit ever launch under the notch?
+
+To tune it, change `Assets/_Project/ScriptableObjects/LaunchSettings.asset` while playing. Start with **Gravity**
+(lower is floatier, and gives more time to swipe), **Min/Max Apex Fraction** and **Max Horizontal Speed**. The timing
+of launches is in `TemporarySpawnerSettings.asset`. The number of fruit made in advance is in `PoolConfig.asset`.
+

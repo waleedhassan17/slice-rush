@@ -6,3 +6,5 @@ close, and what we did to keep it different.
 | Day | Element | Risk | What we do instead |
 |---|---|---|---|
 | 2 | Blade trail | Any slicing game shows a trail behind the finger, and Fruit Ninja's blades are well known | Our own shader and shape: a citrus glow from yellow through orange to magenta with a round, glowing tip. No blade design, name or colour scheme is taken from Fruit Ninja |
+| 3 | Fruit thrown up from below the screen in arcs, sometimes in groups | This is the core of the genre, and Fruit Ninja is the best-known example | Our arcs come from our own solver: a peak band measured against the screen height, a cap on sideways speed, and the safe area. There is no "combo" text or sound for groups, and no fruit art, launch sounds or screen-shaking from the original. The placeholder is an orange ball with a green block. The temporary 0.8 s rhythm is replaced on Day 9 by our own wave design |
+

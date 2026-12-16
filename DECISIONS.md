@@ -99,3 +99,80 @@ Newest day last. Each entry says what was chosen and why.
 ### Repository
 
 - **The repository is public.** Commits use GitHub's no-reply address to keep the email address private.
+
+## Day 3 (2026-12-17)
+
+### Differences from the work order or CLAUDE.md
+
+- **A fifth assembly, `SliceRush.Tests.Shared`.** EditMode tests live in an editor-only assembly, and Unity won't
+  attach a script from an editor-only assembly to a GameObject. The pool needs a real component to test with, so it
+  lives in this small assembly, which both test assemblies use. It is left out of builds by `UNITY_INCLUDE_TESTS`.
+- **One PoolConfig asset with a list of entries,** not one asset per pool. Each entry is a prefab, a prewarm count
+  and a maximum.
+- **A pool is made the first time it is asked for,** not for every entry when the registry starts. The pools are
+  typed (`ObjectPool<Fruit>`), and making them from a list of prefabs would need reflection, which IL2CPP handles
+  badly. The spawner asks in its `Awake`, so the prewarm cost is paid while the scene loads.
+- **`ServiceLocator.Unregister` was added,** so a scene object that registered itself can remove itself when it is
+  destroyed. It only removes the service if it is the one registered, so an old scene can't remove a new one's.
+- **Launchables move in their own `Update`,** not from a central driver. There are only a few dozen of them, and
+  `Step` is public so tests and later systems can move one by hand.
+
+### Pool
+
+- **At the maximum, Get returns null** and logs an error once. The spawner skips that launch. Below the maximum, a
+  pool that runs out grows by one and warns once, so the prewarm count can be raised.
+- **Release returns false and changes nothing** for a double release or for an object from another pool, after
+  logging an error that names the object.
+- **Objects destroyed from outside** (for example by unloading a scene) are skipped when taking from the pool and
+  dropped from the active list when released.
+- **Unity 6.7 wants every type with a static to say how it resets,** so the pool's comparer is an instance, not a
+  shared static.
+
+### Launching
+
+- **The step is exact:** position and speed come from the closed formulas for constant gravity, not from adding up
+  small steps. So a long frame ends where many short ones would, and the predicted arc is the real arc.
+- **Sideways limits come from the safe area, height from the visible screen.** The peak is a fraction of the visible
+  height, measured from the bottom edge. The sides use the safe area so a notch can't hide a fruit.
+- **The whole arc stays inside the sides,** from the start until it is back at its starting height, with the
+  fruit's radius to spare. That is stricter than needed, because the fruit is off screen for the last part, but it
+  means the check doesn't depend on where the bottom edge is.
+- **The peak is also kept on screen:** the top of the fruit, not just its centre, stays below the top edge.
+- **Sideways speed is capped (3.5 units per second).** Without a cap, fruit launched near the middle could drift
+  across most of the screen, which looks random rather than readable.
+- **The solver draws exactly two random numbers** per launch, in a fixed order, so a seed gives the same launches.
+- **Missed means falling and fully below the screen.** A fruit that has just been launched is below the screen too,
+  but it is rising, so it isn't missed. A fruit that never rises isn't possible with the solver.
+- **Waiting is the state from the pool until the launch.** A fruit back in the pool keeps the state it ended in
+  (Missed or Sliced) until it is taken out again, so tests and the slicer can read it.
+- **Clearing is not missing.** `ClearAll` returns fruit without publishing `FruitMissed`.
+
+### Time
+
+- **GameplayClock multiplies Time.deltaTime,** so pausing the whole game with Time.timeScale still stops gameplay.
+  The UI keeps reading Unity's time and doesn't follow the clock. The top of its range is 10 times normal speed.
+- **Tests use Time.captureFramerate = 60,** which makes every frame exactly 1/60 s. "60 seconds at 4x speed" is
+  then exactly 900 frames on any machine, and the spawner is repeatable.
+
+### Spawner
+
+- **It starts when the Game scene loads,** like the Blade, because there is no menu or Playing state to start it yet.
+- **Launch numbers:** one launch every 0.8 s after a 0.4 s delay. 18 percent of launches are two fruit and 7 percent
+  are three. Gravity is 14 units per second squared, peaks are 55 to 85 percent of the screen height, size 0.9 to
+  1.15 times, spin 90 to 360 degrees per second in a random direction. An arc lasts about 1.7 to 2 seconds. These
+  are starting values for tuning on a phone.
+- **A seed of 0 means a new seed each time.** Any other seed repeats exactly.
+- **A very long frame launches at most four groups,** and the rest of the backlog is dropped.
+- **The pool holds 24 fruit and can grow to 48.** The 60 second test checks that it never needs to grow.
+- **The spawn sound is only an event** (`FruitLaunched`). Nothing listens yet.
+
+### Debug view
+
+- **Gizmos, like the Blade's.** It draws the area, the peak band, each fruit's arc, peak and size, and a magenta
+  square where the prediction says the fruit is right now. It only draws while the game runs.
+
+### Setup
+
+- **The placeholder fruit has a small green block on its front,** because a plain sphere shows no spin.
+- **The sphere's collider is not copied,** because cutting is done by the game and not by physics.
+

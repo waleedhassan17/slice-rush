@@ -182,6 +182,102 @@ Transform:
   - {fileID: 868768485}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &489848546
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 489848547}
+  - component: {fileID: 489848551}
+  - component: {fileID: 489848550}
+  - component: {fileID: 489848549}
+  - component: {fileID: 489848548}
+  m_Layer: 0
+  m_Name: GameplaySystems
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &489848547
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489848546}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1504249560}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &489848548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489848546}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d495c2ec7a1e6f7daf1ec0274a7e8e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Gameplay.LaunchDebugDraw
+  _cameraBounds: {fileID: 1743182301}
+  _launchSettings: {fileID: 11400000, guid: c59aa227230538c5bb9d11a1bb71d498, type: 2}
+  _clock: {fileID: 489848550}
+--- !u!114 &489848549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489848546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1058644393f0c57ea274e9bef948221, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Gameplay.TemporarySpawner
+  _pools: {fileID: 489848551}
+  _clock: {fileID: 489848550}
+  _bounds: {fileID: 1743182301}
+  _launchSettings: {fileID: 11400000, guid: c59aa227230538c5bb9d11a1bb71d498, type: 2}
+  _settings: {fileID: 11400000, guid: ea283c9abb088ab94b4dcab962130182, type: 2}
+  _fruitPrefab: {fileID: 1333612781233701336, guid: 70d61838dfa8bbdebb6b8abfd8edacce, type: 3}
+  _startOnLoad: 1
+--- !u!114 &489848550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489848546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f64c8c5b04bbcf59e852cbbee9a65fcd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Gameplay.GameplayClock
+  _scale: 1
+--- !u!114 &489848551
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489848546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e789a4e375d875e685e8adedfd52e7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Gameplay.PoolRegistry
+  _config: {fileID: 11400000, guid: 31bf5c7580d2a02e49ac95cabe48c3d4, type: 2}
+  _poolsRoot: {fileID: 342266279}
 --- !u!1 &532367149
 GameObject:
   m_ObjectHideFlags: 0
@@ -489,7 +585,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 489848547}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1743182300

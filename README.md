@@ -35,16 +35,20 @@ creates the Boot and Game scenes.
 **Slice Rush > Setup > Day 2** creates the blade's settings, material and prefab, and places the Blade in
 the Game scene.
 
+**Slice Rush > Setup > Day 3** creates the launch settings, the pool config, the placeholder Fruit and its
+materials, and places the GameplaySystems object (pool registry, gameplay clock, temporary spawner and the launch
+debug view) in the Game scene.
+
 Run them in order. They are safe to run again: they update what they made and keep anything you added.
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
-| `Assets/_Project/Scripts/Core` | State machine, event bus, service locator, logging, boot |
+| `Assets/_Project/Scripts/Core` | State machine, event bus, service locator, object pool, logging, boot |
 | `Assets/_Project/Scripts/Services` | Saving, audio and haptics |
 | `Assets/_Project/Scripts/Data` | ScriptableObject types and save data |
-| `Assets/_Project/Scripts/Gameplay` | Camera bounds and the blade |
+| `Assets/_Project/Scripts/Gameplay` | Camera bounds, the blade, launching (solver, fruit, spawner), the pool registry and the gameplay clock |
 | `Assets/_Project/Editor` | Setup scripts |
 | `Assets/_Project/Tests` | EditMode and PlayMode tests |
 

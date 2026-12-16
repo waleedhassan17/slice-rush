@@ -12,5 +12,11 @@ namespace SliceRush.EditorTools
         public const string BladeShader = Root + "Art/Shaders/BladeTrail.shader";
         public const string BladeMaterial = Root + "Art/Materials/BladeTrail.mat";
         public const string BladePrefab = Root + "Prefabs/Blade.prefab";
+        public const string LaunchSettings = Root + "ScriptableObjects/LaunchSettings.asset";
+        public const string TemporarySpawnerSettings = Root + "ScriptableObjects/TemporarySpawnerSettings.asset";
+        public const string PoolConfig = Root + "ScriptableObjects/PoolConfig.asset";
+        public const string FruitMaterial = Root + "Art/Materials/FruitPlaceholder.mat";
+        public const string FruitMarkerMaterial = Root + "Art/Materials/FruitMarker.mat";
+        public const string FruitPrefab = Root + "Prefabs/Fruit.prefab";
     }
 }

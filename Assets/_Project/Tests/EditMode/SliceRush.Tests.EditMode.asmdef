@@ -3,6 +3,7 @@
   "rootNamespace": "SliceRush.Tests.EditMode",
   "references": [
     "SliceRush.Runtime",
+    "SliceRush.Tests.Shared",
     "Unity.TextMeshPro",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"

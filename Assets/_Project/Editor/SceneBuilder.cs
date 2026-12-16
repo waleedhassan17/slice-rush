@@ -155,14 +155,14 @@ namespace SliceRush.EditorTools
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        private static Scene OpenOrCreate(string path)
+        public static Scene OpenOrCreate(string path)
         {
             return File.Exists(path)
                 ? EditorSceneManager.OpenScene(path, OpenSceneMode.Single)
                 : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
 
-        private static void Save(Scene scene, string path)
+        public static void Save(Scene scene, string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             if (!EditorSceneManager.SaveScene(scene, path))
@@ -173,7 +173,7 @@ namespace SliceRush.EditorTools
             Debug.Log($"[Setup] Scene ready: {path}");
         }
 
-        private static GameObject FindOrCreateRoot(Scene scene, string name, out bool created)
+        public static GameObject FindOrCreateRoot(Scene scene, string name, out bool created)
         {
             foreach (GameObject root in scene.GetRootGameObjects())
             {
