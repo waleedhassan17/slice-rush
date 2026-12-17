@@ -75,3 +75,37 @@ To tune it, change `Assets/_Project/ScriptableObjects/LaunchSettings.asset` whil
 (lower is floatier, and gives more time to swipe), **Min/Max Apex Fraction** and **Max Horizontal Speed**. The timing
 of launches is in `TemporarySpawnerSettings.asset`. The number of fruit made in advance is in `PoolConfig.asset`.
 
+
+## Day 4
+
+Slicing works now, so this is the first day you can play. The tests prove where the halves go and how they are turned,
+but not how it looks, so this is mostly about looking. About fifteen minutes. Start from `Boot.unity` each time.
+
+1. **Setup:** run **Slice Rush > Setup > Day 4**. It should finish without errors. Run it a second time: `git status`
+   should show nothing new.
+2. **Cut every way:** press Play and swipe through fruit sideways, up, down and diagonally, in both directions. Each
+   fruit should split in two, along your swipe, and the halves should move apart at a right angle to it.
+3. **The flesh:** while the halves fall, you should see the pale cut face of each, turned toward you. At no angle
+   should you see the inside of the half as a hollow or the cut face facing away. Do they tumble in a way that looks
+   natural, or too fast or too slow? (**Half Tilt** and **Half Tumble Speed** in `SliceSettings.asset`.)
+4. **Taps and slow drags:** tap on a fruit, and drag over one slowly. Neither should cut it.
+5. **Barely touching:** swipe so you only brush the edge of a fruit. It shouldn't cut. Swipe just inside the edge and
+   it should.
+6. **Fast and from the edge:** start a swipe on a fruit and drag out. It should cut. Enter a fruit and lift your finger
+   inside. It should cut too.
+7. **Several at once:** swipe through two or three fruit in one stroke. All should cut, none twice.
+8. **Juice:** each cut should splash a puff, a spray along your swipe, and a few drops that fall. They are orange
+   until Day 5. Is it too much, too little, or hard to see? (**Burst / Spray / Droplet Particles** in `SliceSettings`.)
+9. **Halves can't be cut:** swipe through falling halves. Nothing should happen to them.
+10. **Hit-stop:** tick **Hit Stop Enabled** in `SliceSettings.asset` and cut some fruit. There should be a tiny
+    hitch in the fruit's movement at each cut but the trail should not stop. Is 30 ms (**Hit Stop Seconds**) too much?
+    Leave it off if you don't like it.
+11. **Pools:** under **Pools** in the Hierarchy, look at **Pool FruitHalf** (24) and **Pool JuiceBurst** (8). Cut fruit as fast as
+    you can for twenty seconds. The Console should not say a pool "ran out of objects".
+12. **Mesh tool:** select a mesh in the Project window, such as `PlaceholderFruit_Left`, and run **Slice Rush > Tools >
+    Halve Selected Mesh**. It should save `_Left` and `_Right` next to it.
+
+**On a phone, once there is a build:** does a quick flick always cut what you aimed at? Does a fruit ever cut when you
+didn't touch it, or not cut when you clearly did? Does the juice shader look right on the phone?
+
+The fastest things to change are in `Assets/_Project/ScriptableObjects/SliceSettings.asset`.
