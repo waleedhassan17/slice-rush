@@ -456,7 +456,11 @@ namespace SliceRush.Tests.PlayMode
             float highest = visible.yMin + (tuning.MaxApexFraction * visible.height);
             foreach (FruitLaunched launch in _launched)
             {
-                float peak = launch.Position.y + (launch.Velocity.y * launch.Velocity.y / (2f * tuning.Gravity));
+                // A fruit with a speed multiplier m leaves m times as fast under m squared times the gravity, which is the same
+                // arc, only quicker.
+                float speed = _spawner.Catalog.Find(launch.FruitId).LaunchSpeedMultiplier;
+                float gravity = tuning.Gravity * speed * speed;
+                float peak = launch.Position.y + (launch.Velocity.y * launch.Velocity.y / (2f * gravity));
                 Assert.That(peak, Is.InRange(lowest - Epsilon, highest + Epsilon), $"Fruit {launch.SpawnId} peaks off target.");
             }
         }
