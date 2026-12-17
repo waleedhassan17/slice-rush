@@ -26,6 +26,7 @@ namespace SliceRush.Tests.PlayMode
         private const double TouchInterval = 1d / 120d;
         private const float Epsilon = 1e-3f;
         private const float DropGravity = 14f;
+        private const string TestFruitId = "apple";
 
         private readonly List<FruitSliced> _sliced = new List<FruitSliced>();
         private readonly List<HalfSnapshot> _snapshots = new List<HalfSnapshot>();
@@ -627,10 +628,6 @@ namespace SliceRush.Tests.PlayMode
             var counter = new SlicedCounter();
             EventBus.Subscribe<FruitSliced>(counter.OnSliced);
 
-            // The first time a pooled burst really plays, the engine sets its particle systems up and makes one
-            // small allocation. That is once for each burst and never again, so each one is used once up front.
-            yield return PlayEveryJuiceBurstOnce();
-
             var meter = new AllocationMeter();
             AllocationProbeStart first = null;
             AllocationProbeEnd last = null;
@@ -674,23 +671,6 @@ namespace SliceRush.Tests.PlayMode
 
         // ---- Helpers ----------------------------------------------------------------------------------------
 
-        // Plays every burst in the juice pool at once, high above the screen, and waits for them all to give
-        // themselves back.
-        private IEnumerator PlayEveryJuiceBurstOnce()
-        {
-            int count = _juice.Pool.FreeCount;
-            for (int i = 0; i < count; i++)
-            {
-                JuiceBurst burst = _juice.Pool.Get();
-                burst.Bind(_juice.Pool);
-                burst.Play(new Vector2(0f, 20f), Vector2.right, Color.red, 2, 2, 2);
-            }
-
-            Assert.That(_juice.Pool.ActiveCount, Is.EqualTo(count));
-            yield return Frames(2 * FramesPerSecond);
-            Assert.That(_juice.Pool.ActiveCount, Is.Zero, "The bursts must have finished and given themselves back.");
-        }
-
         private Fruit LaunchStationary(Vector2 position)
         {
             return Launch(position, Vector2.zero, 0f);
@@ -708,6 +688,9 @@ namespace SliceRush.Tests.PlayMode
         {
             Fruit fruit = _spawner.Pool.Get();
             fruit.Bind(_clock, _bounds, _spawner.Pool);
+
+            // The apple is half a unit in radius, which the swipes in these tests are sized for.
+            fruit.Configure(_spawner.Catalog.Find(TestFruitId));
             fruit.Launch(position, velocity, gravity, 0f, 1f, _nextSpawnId++);
             return fruit;
         }
