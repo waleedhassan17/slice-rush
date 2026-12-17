@@ -31,6 +31,11 @@ namespace SliceRush.Tests.PlayMode
             SceneManager.LoadScene("Game");
             yield return null;
 
+            // The scene launches fruit by itself, and a swipe would cut them. These tests are about the blade alone.
+            var spawner = Object.FindAnyObjectByType<TemporarySpawner>();
+            spawner.StopSpawning();
+            spawner.ClearAll();
+
             _blade = Object.FindAnyObjectByType<Blade>();
             _trail = _blade.GetComponentInChildren<MeshFilter>();
             StartScript();
