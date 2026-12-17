@@ -232,7 +232,7 @@ Newest day last. Each entry says what was chosen and why.
   own curves would allocate when changed.
 - **A burst lives on real time,** not gameplay time. It ends when its particles are gone, or after 3 seconds at the
   most, so a burst whose particles never finish can't keep a pooled object for ever.
-- **The cost of the first play** of each burst is described in PROGRESS under Known bugs.
+- **Every pooled object that moves itself keeps its own `Transform`** from `Awake` (see Day 5), so the first play of a burst allocates nothing.
 
 ### MeshHalver
 
@@ -246,4 +246,82 @@ Newest day last. Each entry says what was chosen and why.
 
 - **Gravity decides what a test can check.** A fruit held still with no gravity gives halves that never fall off the
   screen, so the tests that need halves to leave (500 slices, the real arc) use a fruit that is dropped or thrown.
-- **The allocation test plays every burst once first,** for the reason in PROGRESS.
+- **The allocation test measures the cuts from the seventh on,** after a warm-up of six, and counts every allocation on the main thread.
+
+## Day 5 (2026-12-17)
+
+### Data
+
+- **One `FruitData` asset per kind, one `FruitCatalog` asset for the list.** A fruit is a row of data, not a prefab, so a new
+  fruit (or a bomb, with `FruitBehaviour.Bomb`) needs no new prefab and no code.
+- **`juiceAmount` is an extra field.** The work order has a juice colour but a watermelon should splash more than a
+  lime, so the amount is data too. `FruitSliced` carries both.
+- **The catalog checks itself in three places:** `OnValidate` (a warning), the inspector's Validate button (a list), and the
+  spawner's `Awake` (one error, and the spawner turns itself off). A broken fruit is therefore never launched.
+- **The id is the fruit's name in the code** (`FruitLaunched.FruitId`, `FruitSliced.FruitId`), so scoring and missions
+  need no reference to the asset.
+- **A fruit's size is a radius in the data,** the same circle the blade tests against. The mesh is scaled so its outline
+  fits that circle (the body's furthest point from the middle, as seen in the XY plane; the stem is not counted).
+
+### One prefab
+
+- **`Fruit.Configure(FruitData)` runs when the fruit is launched.** It sets `sharedMesh` and `sharedMaterial` (no copies
+  and no garbage) and the base radius. The prefab's own look is a plain orange sphere, shown only if something forgets to
+  call it. A fruit that was never configured refuses to be cut and logs an error.
+- **Halves are configured at the cut** from the same data, with the skin on every submesh but the last and the flesh on the last.
+- **The Day 3 marker block was removed.** It existed to show the spin of a plain ball, which real fruit with a stem and a
+  texture don't need. Its material is deleted by setup.
+
+### Launching
+
+- **A speed multiplier m means speed times m and gravity times m squared.** That is the same arc gone through m times as
+  fast, so the peak, the width and the fit to the screen are the same as the solver worked out. The Day 3 peak test
+  now uses each fruit's own gravity.
+- **Scale and spin come from the fruit's own ranges.** With no catalog the spawner uses the launch settings as before and
+  draws the same random numbers in the same order, so the Day 3 tests are unchanged.
+- **The weights are 1.0 for common fruit and 0.5 for the watermelon,** as asked. The spawner takes one `NextDouble` per pick,
+  so a seed repeats exactly.
+
+### WeightedRandom
+
+- **Cumulative weights and a binary search,** with the pick being the first running total that goes past the roll. A zero
+  weight shares the running total of the one before it, so it can never be the first. A roll that rounds up to the total goes
+  to the last fruit that can be picked, not past the end. Negative, not-a-number and all-zero weights throw.
+- **It copies its lists,** so changing the catalog afterwards can't change a running spawner.
+
+### The factory
+
+- **The eight fruit are generated, not hand-drawn.** Each has a shape function (an apple with a dimple, a lemon with ends,
+  an egg for kiwi and plum, a peach with a crease), a skin made of noise, stripes and pits, and a flesh picture of seeds, rind or
+  segments. Everything is seeded from the id, so a rerun gives the same bytes.
+- **The cut is always at the equator, `y = 0`, with the stem on +Y.** A round flesh picture then fits every fruit, and the
+  stem ends up on the left half.
+- **A stem is a closed little shell with both caps.** An early version had its caps running the wrong way around the
+  ring, which left open edges. The tests now check that every whole mesh and every half is closed.
+- **A fruit that exists is never overwritten.** The factory only creates what is missing, so an artist can replace a mesh or
+  retune a number in the data and setup won't undo it. To make a fruit again, delete its assets.
+- **Models are read with `ModelImporter`:** readable, no compression, no blend shapes, cameras, lights or animation. Its mesh is
+  merged into one submesh, centred, and scaled until its outline is 0.5 units. The file name, tidied, is the id. This path
+  has only been run on an OBJ the test writes.
+- **Materials get their picture before they are saved,** so the file is the same on the first run and the second. Setting it
+  afterwards made the second run rewrite every material.
+- **`Art/Fruits/Source` has a README** so the folder is in git and the factory's folder is the same on every clone.
+- **`InternalsVisibleTo` for the Editor tests.** The factory and its builders are internal, so the tests that call them
+  need the assembly attribute in `Editor/AssemblyInfo.cs`.
+
+### Splatters
+
+- **A stain is a sprite on the background, behind everything.** It is placed where the line from the camera through the cut
+  meets the background, so it appears behind the cut from where the player looks, and it is made bigger by the same stretch so
+  its apparent size is the one in settings.
+- **The cap is the setting or the pool's size, whichever is smaller (24 each).** At the cap the oldest, found by its order
+  number, is given back first, so a new stain always has room. The pool never grows.
+- **One loop fades every stain,** in `SplatterSystem.Update`. A stain has no `Update` of its own.
+- **They fade on real time,** so a pause doesn't freeze them in the air. The Known bugs in PROGRESS list this.
+- **The four pictures are white with alpha,** so the juice colour tints them. They are 128 x 128 and share one material.
+
+### Garbage
+
+- **A pooled object keeps its own `Transform`.** Asking for `transform` the first time makes a small object for the engine to
+  hand back. It happened inside the cut, once for each pooled splatter and burst. Both now ask in `Awake`. This is what
+  Day 4 called the first-play cost of a burst, so its warm-up in the test is gone.
