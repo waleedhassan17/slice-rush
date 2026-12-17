@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670f73e61e003459d81741a92cf2307d, type: 3}
+  m_Name: watermelon
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.FruitData
+  _id: watermelon
+  _displayName: Watermelon
+  _behaviour: 0
+  _wholeMesh: {fileID: 4300000, guid: 3c85ac0bb05ec61818286fa70639133b, type: 2}
+  _leftHalfMesh: {fileID: 4300000, guid: 3193ed0a8918b558dbef4f9d64401022, type: 2}
+  _rightHalfMesh: {fileID: 4300000, guid: 6472a7d0acb0070b4bbdf77f3a432665, type: 2}
+  _skinMaterial: {fileID: 2100000, guid: ac2ad3f4d3ebd50fd9d2eea45bdf026d, type: 2}
+  _fleshMaterial: {fileID: 2100000, guid: 2ac1de6b820573199a0b784104581564, type: 2}
+  _juiceColor: {r: 0.96, g: 0.26, b: 0.32, a: 1}
+  _juiceAmount: 1.3
+  _splatterSprite: {fileID: 21300000, guid: 499a7e194ed65de338044de2c8ba686b, type: 3}
+  _basePoints: 2
+  _radius: 0.75
+  _scaleRange: {x: 0.9, y: 1.1}
+  _spawnWeight: 0.5
+  _launchSpeedMultiplier: 0.9
+  _spinRange: {x: 45, y: 180}
+  _sliceSoundKey: slice_watermelon

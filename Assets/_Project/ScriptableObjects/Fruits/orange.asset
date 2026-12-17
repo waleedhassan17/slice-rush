@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670f73e61e003459d81741a92cf2307d, type: 3}
+  m_Name: orange
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.FruitData
+  _id: orange
+  _displayName: Orange
+  _behaviour: 0
+  _wholeMesh: {fileID: 4300000, guid: c574e173be1fd74489e1be42878d77ce, type: 2}
+  _leftHalfMesh: {fileID: 4300000, guid: d56cc9eb2f43020a8a45a168b7563174, type: 2}
+  _rightHalfMesh: {fileID: 4300000, guid: b6fa92723a43039eb98ed94a5d81cb79, type: 2}
+  _skinMaterial: {fileID: 2100000, guid: 415768f4a4760268b9687d2ca71b176a, type: 2}
+  _fleshMaterial: {fileID: 2100000, guid: b6ade10913b338956afaab99364d4adc, type: 2}
+  _juiceColor: {r: 1, g: 0.56, b: 0.1, a: 1}
+  _juiceAmount: 1
+  _splatterSprite: {fileID: 21300000, guid: 2842b107142c897c7aa43beb76fd4938, type: 3}
+  _basePoints: 1
+  _radius: 0.52
+  _scaleRange: {x: 0.9, y: 1.15}
+  _spawnWeight: 1
+  _launchSpeedMultiplier: 1
+  _spinRange: {x: 90, y: 360}
+  _sliceSoundKey: slice_orange

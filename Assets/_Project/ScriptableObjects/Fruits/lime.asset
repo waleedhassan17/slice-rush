@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670f73e61e003459d81741a92cf2307d, type: 3}
+  m_Name: lime
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.FruitData
+  _id: lime
+  _displayName: Lime
+  _behaviour: 0
+  _wholeMesh: {fileID: 4300000, guid: ef138ab1283fdddf5a111084e900f31b, type: 2}
+  _leftHalfMesh: {fileID: 4300000, guid: 5458ea15ddc35e8b2b3da5a21ccfaaa0, type: 2}
+  _rightHalfMesh: {fileID: 4300000, guid: a3d4ff2f8e7a01c039c437d863c6d92b, type: 2}
+  _skinMaterial: {fileID: 2100000, guid: ee97eb37a0c36a93787899c74e285948, type: 2}
+  _fleshMaterial: {fileID: 2100000, guid: 06c94bc6a6e11d641bc36dfe8896dfce, type: 2}
+  _juiceColor: {r: 0.55, g: 0.86, b: 0.2, a: 1}
+  _juiceAmount: 1
+  _splatterSprite: {fileID: 21300000, guid: 6f1beb4c2beb1bad6bf07237d4977cbe, type: 3}
+  _basePoints: 1
+  _radius: 0.41
+  _scaleRange: {x: 0.9, y: 1.15}
+  _spawnWeight: 1
+  _launchSpeedMultiplier: 1.05
+  _spinRange: {x: 90, y: 360}
+  _sliceSoundKey: slice_lime
