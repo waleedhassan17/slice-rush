@@ -109,3 +109,42 @@ but not how it looks, so this is mostly about looking. About fifteen minutes. St
 didn't touch it, or not cut when you clearly did? Does the juice shader look right on the phone?
 
 The fastest things to change are in `Assets/_Project/ScriptableObjects/SliceSettings.asset`.
+
+## Day 5: fruit variety
+
+Run **Slice Rush > Setup > Day 5** if you haven't (it is safe to run again), open the **Game** scene and press Play.
+Nothing about how this looks has been seen by eye yet, so please look closely.
+
+1. **Eight fruit:** let it run until you've seen apple, orange, lemon, lime, watermelon, kiwi, plum and peach. Can you tell
+   each one from its shape and colour alone, at the speed they fly? Is the lime too like the kiwi, or the plum too like the
+   apple? (The skins and shapes are made in `Editor/FruitSpec.cs` and `FruitTextureGenerator.cs`.)
+2. **Size:** switch on **Launch Debug Draw** (on GameplaySystems) and **Gizmos** to see each fruit's hit circle. Does every fruit look about
+   the size of its circle? The lemon is narrower than its circle across the middle on purpose.
+3. **Flesh:** cut one of each. The cut face should show seeds in the apple, segments in the orange, lemon and lime, a green
+   ring and seeds in the kiwi, a stone in the plum and peach, and a red middle with black seeds in the watermelon. Are
+   they readable at the speed they fall? Is the rind the right colour?
+4. **Juice:** the burst should match the fruit's colour (orange for the orange, pale yellow for the lemon, red for the
+   watermelon, and so on). Is the watermelon's bigger splash too much?
+5. **Stains:** each cut should leave a stain on the background, just behind where you cut, tilted along your swipe, in
+   the juice's colour, fading over about 3 seconds. Do they look like juice, or like blobs? Are they too big, too strong or
+   too distracting? (**Splatter** numbers in `SliceSettings.asset`: **Cap** 24, **Fade Seconds** 3, **Start Alpha**,
+   **Min Scale**, **Max Scale**.) Cut a lot quickly. There should never be more than 24, and the oldest should disappear first.
+6. **The watermelon:** it should be the biggest, slightly slower and come up about half as often as the others. Does that
+   feel right, or is it a nuisance?
+7. **Stems:** watch a fruit with a stem (the apple, the plum) at the moment it is cut. The stem is on the top half, and may
+   seem to jump. How bad is it?
+8. **The catalog:** click `Assets/_Project/ScriptableObjects/FruitCatalog.asset` and press **Validate**. It should list each
+   fruit's chance (about 13% each and 7% for the watermelon). Now clear the **Whole Mesh** of one fruit in the Project
+   window and press Validate again: it should name the fruit and what is missing, and Play should refuse to start the
+   spawner with one clear message in the Console. Put the mesh back afterwards.
+9. **Weights:** set a fruit's **Spawn Weight** to 0 and it should never come up. Set it to 5 and it should be most of what
+   you see. Change it back.
+10. **Your own model (optional):** put a closed `.obj` or `.fbx` of a fruit in `Assets/_Project/Art/Fruits/Source`,
+    run Setup > Day 5 and add the new `FruitData` if it isn't in the catalog already. Is it the right size? Does it
+    cut cleanly?
+
+**On a phone, once there is a build:** are 24 stains and the juice smooth at 60 frames a second? Does the first cut hitch?
+
+The fastest things to change are the numbers in each `FruitData` (`Assets/_Project/ScriptableObjects/Fruits`) and in
+`SliceSettings.asset`.
+
