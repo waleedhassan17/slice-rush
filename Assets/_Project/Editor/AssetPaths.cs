@@ -18,5 +18,16 @@ namespace SliceRush.EditorTools
         public const string FruitMaterial = Root + "Art/Materials/FruitPlaceholder.mat";
         public const string FruitMarkerMaterial = Root + "Art/Materials/FruitMarker.mat";
         public const string FruitPrefab = Root + "Prefabs/Fruit.prefab";
+        public const string SliceSettings = Root + "ScriptableObjects/SliceSettings.asset";
+        public const string JuiceShader = Root + "Art/Shaders/Juice.shader";
+        public const string JuiceMaterial = Root + "Art/Materials/Juice.mat";
+        public const string JuiceDotTexture = Root + "Art/Textures/JuiceDot.png";
+        public const string FleshPlaceholderMaterial = Root + "Art/Materials/FruitFleshPlaceholder.mat";
+        public const string MeshFolder = Root + "Art/Meshes";
+        public const string PlaceholderName = "PlaceholderFruit";
+        public const string PlaceholderLeftMesh = MeshFolder + "/PlaceholderFruit_Left.asset";
+        public const string PlaceholderRightMesh = MeshFolder + "/PlaceholderFruit_Right.asset";
+        public const string FruitHalfPrefab = Root + "Prefabs/FruitHalf.prefab";
+        public const string JuiceBurstPrefab = Root + "Prefabs/JuiceBurst.prefab";
     }
 }

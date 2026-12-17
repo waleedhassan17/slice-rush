@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -63,7 +64,7 @@ namespace SliceRush.EditorTools
         }
 
         /// <summary>Points an object reference field of a component or asset at something, by the field's name.</summary>
-        public static void SetReference(Object target, string field, Object value)
+        public static void SetReference(UnityEngine.Object target, string field, UnityEngine.Object value)
         {
             var serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(field)
@@ -72,23 +73,45 @@ namespace SliceRush.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Creates a material with a shader's default values, unless it exists.</summary>
-        public static void CreateMaterialIfMissing(string path, string shaderPath)
+        /// <summary>
+        /// Points an array of object references on a component or asset at some objects, by the field's name.
+        /// </summary>
+        public static void SetReferences(UnityEngine.Object target, string field, UnityEngine.Object[] values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(field)
+                ?? throw new ArgumentException($"{target.GetType().Name} has no serialized field '{field}'.");
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// Creates a material with a shader's default values, unless it exists. <paramref name="configure"/>
+        /// runs only when the material is made, so values changed by hand later are kept.
+        /// </summary>
+        public static void CreateMaterialIfMissing(string path, string shaderPath, Action<Material> configure = null)
         {
             if (!File.Exists(path))
             {
-                Create(new Material(LoadRequired<Shader>(shaderPath)), path);
+                var material = new Material(LoadRequired<Shader>(shaderPath));
+                configure?.Invoke(material);
+                Create(material, path);
             }
         }
 
         /// <summary>Loads an asset, or throws if it doesn't exist.</summary>
-        public static T LoadRequired<T>(string path) where T : Object
+        public static T LoadRequired<T>(string path) where T : UnityEngine.Object
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
             return asset != null ? asset : throw new FileNotFoundException("A setup asset is missing.", path);
         }
 
-        private static void Create(Object asset, string path)
+        private static void Create(UnityEngine.Object asset, string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AssetDatabase.CreateAsset(asset, path);
