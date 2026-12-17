@@ -103,3 +103,67 @@
   the fruit with `ReturnToPool`.
 - Day 9 replaces TemporarySpawner. Whatever replaces it should implement ISpawner and use LaunchSolver.
 
+
+## Day 4: slicing (2026-12-17)
+
+### Done
+- **SliceDetector:** tests every blade segment against every fruit in play as a segment against a circle, with no
+  physics engine. The fruit's position is worked out for the moment of each segment from where it was at the start
+  and at the end of the frame, so a fast fruit and a fast blade can't pass through each other. The maths is in
+  `SegmentCircle`, in double precision, so a segment a million units long is still exact.
+- **When a fruit counts as cut:** the blade goes in and comes out, or the swipe ends inside after having gone in,
+  or the swipe began on the fruit and leaves. A tap makes no segments, so it can never cut. A touching graze is a
+  miss. A fruit can only be cut once, and halves can't be cut at all.
+- **SliceResult:** entry, exit, direction, swipe number and time, plus the cut's normal and angle.
+- **Fruit.Slice:** hides the whole fruit, takes two halves from a pool, turns the cut to follow the swipe, pushes
+  the halves apart at a right angle to it with opposite spin, keeps the fruit's velocity and gravity, and publishes
+  `FruitSliced`. The halves fall off the bottom and go back to their pool.
+- **MeshHalver (Editor):** cuts any closed mesh by a plane into two halves, each with a flat cut face as its own last
+  submesh (so it can take the flesh material). Handles several outlines (a ring cut gives two) and concave outlines
+  (ear clipping). **Slice Rush > Tools > Halve Selected Mesh** saves `Name_Left` and `Name_Right` next to the mesh.
+- **Juice:** a pooled `JuiceBurst` (a round puff, a spray along the swipe and a few droplets that fall) in the
+  fruit's colour, with a small unlit `Slice Rush/Juice` shader. It gives itself back when its particles are gone.
+- **Hit-stop:** `GameplayClock.RequestHitStop`. Off by default, 30 ms when switched on in `SliceSettings`.
+- **Setup:** **Slice Rush > Setup > Day 4** makes the settings, the juice picture, shader, material and prefab, the cut-face
+  material, the two halves of the placeholder fruit (from the built-in sphere), the FruitHalf prefab, their pool
+  entries, and puts the SliceDetector and JuiceSystem in the Game scene. I ran it twice and compared 23 asset files
+  (scenes, prefabs, assets, materials, pictures, shader): identical.
+- **Half orientation, logged by the tests:** at swipes of 0, 45, 90 and 135 degrees, forwards and backwards, the
+  cut line lies along the swipe and both cut faces turn toward the camera (their normals have z = -0.82 and point at the
+  cut). For example, at 0 degrees the left half has Euler (55, 0, 0) and the right half (305, 0, 0); at 45 degrees the
+  left half has (35.4, 45.3, 60.2).
+- Tests: 235 EditMode and 74 PlayMode, all passing (53 EditMode and 30 PlayMode are new). Among them: a 5,000-case
+  comparison of the swept test against a fine brute-force one, a fruit moving 2 units a frame against a blade moving 5
+  in the other direction, 500 slices in a row (at most 12 of 96 halves and 6 of 24 bursts at once, no pool ever grew, all
+  back to zero), and no memory allocations over 34 cuts.
+- **Checked on purpose:** I broke the code three ways (the swept test ignoring the fruit's motion, a half saying it
+  can be cut, a garbage allocation inside `Slice`). Each was caught by the tests meant to catch it, and I restored it.
+- `tools/*.sh test-*` now take `TEST_FILTER` (a test name or class) to run just some tests.
+
+### Known bugs
+- **A pooled burst makes one small allocation the first time it really plays.** The engine sets its particle
+  systems up then. It is once per burst, never again, and there are at most 24 bursts, so it isn't garbage per
+  frame. The allocation test plays every burst once before it measures. I tried to move this to load time (play and
+  step each burst in `Awake`), but it didn't remove it reliably, so I took that code out again.
+- **A half only goes back to its pool by falling off the bottom,** so it relies on gravity being above zero, as every
+  real launch is. A half cut from a fruit held still with no gravity (only tests do that) never leaves.
+
+### Not checked yet
+- **I have not seen any of it.** Batch mode draws nothing, so how the halves, the flesh faces, the juice and the tilt
+  look is untested by eye. The tests prove where things are and how they are turned. `PLAYTEST.md` says what to look at.
+- **The Juice shader has only been compiled for the Editor's platform,** not for Android.
+- **Nothing has run on a phone.** Every feel number (separation speed 1.8, tilt 55 degrees, spin 60 to 240, juice counts
+  14 / 10 / 8, hit-stop 30 ms) is a starting value.
+- **The halves are cut ahead of time,** so on a fruit with a stem the stem will jump at the moment of the cut. The
+  placeholder is a sphere with no stem, so this shows only from Day 5.
+- A swipe can't cut a fruit while the clock is frozen at scale 0 (the fruit don't move, but the blade does). I have not
+  tested that case.
+
+### Blocked
+- Nothing.
+
+### Next
+- Day 5 turns the fruit into data (`FruitData`, a catalog, eight fruit with their own halves, flesh and juice colours)
+  and adds the splatters. It replaces the placeholder fields on `Fruit` and the pre-cut sphere halves.
+- Scoring and the combo rules (a later day) can listen to `FruitSliced`, which already carries the fruit, the swipe
+  number, the position and the juice colour.
