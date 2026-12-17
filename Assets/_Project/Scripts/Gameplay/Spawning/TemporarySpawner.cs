@@ -25,10 +25,14 @@ namespace SliceRush.Gameplay
         [SerializeField] private TemporarySpawnerSettings _settings;
         [SerializeField] private Fruit _fruitPrefab;
 
+        [Tooltip("The kinds of fruit to launch, picked by their weights. Leave empty to launch the prefab as it is.")]
+        [SerializeField] private FruitCatalog _catalog;
+
         [Tooltip("Start launching as soon as the scene loads. There is no menu to start it yet.")]
         [SerializeField] private bool _startOnLoad = true;
 
         private ObjectPool<Fruit> _pool;
+        private WeightedRandom<FruitData> _picker;
         private Random _random;
         private float _timer;
         private int _nextSpawnId;
@@ -48,6 +52,9 @@ namespace SliceRush.Gameplay
 
         /// <summary>The settings the launches follow.</summary>
         public LaunchSettings LaunchSettings => _launchSettings;
+
+        /// <summary>The kinds of fruit it launches. Null if it launches the prefab as it is.</summary>
+        public FruitCatalog Catalog => _catalog;
 
         /// <inheritdoc />
         public void StartSpawning()
@@ -96,9 +103,32 @@ namespace SliceRush.Gameplay
                 return;
             }
 
+            if (_catalog != null && !TryMakePicker())
+            {
+                enabled = false;
+                return;
+            }
+
             // Asking for the pool here makes the pool's prewarm happen while the scene loads.
             _pool = _pools.GetPool(_fruitPrefab);
             _random = new Random(_settings.Seed != 0 ? _settings.Seed : Environment.TickCount);
+        }
+
+        // A catalog with a problem would launch broken fruit, so it is refused, with every problem listed.
+        private bool TryMakePicker()
+        {
+            var problems = new List<string>();
+            if (!_catalog.Validate(problems))
+            {
+                GameLog.Error(
+                    LogCategory.Gameplay,
+                    $"The fruit catalog '{_catalog.name}' has problems, so nothing will launch:\n{string.Join("\n", problems)}",
+                    this);
+                return false;
+            }
+
+            _picker = _catalog.CreatePicker();
+            return true;
         }
 
         private void Start()
@@ -155,8 +185,17 @@ namespace SliceRush.Gameplay
                 return;
             }
 
+            // Which kind it is comes first, because its size decides where it can start.
+            FruitData data = _picker != null ? _picker.Pick(_random) : null;
+            if (data != null)
+            {
+                fruit.Configure(data);
+            }
+
             LaunchTuning tuning = _launchSettings.Tuning;
-            float scale = Mathf.Lerp(_launchSettings.MinScale, _launchSettings.MaxScale, (float)_random.NextDouble());
+            float minScale = data != null ? data.ScaleRange.x : _launchSettings.MinScale;
+            float maxScale = data != null ? data.ScaleRange.y : _launchSettings.MaxScale;
+            float scale = Mathf.Lerp(minScale, maxScale, (float)_random.NextDouble());
             float radius = fruit.BaseRadius * scale;
 
             Rect safe = _bounds.Safe;
@@ -176,17 +215,22 @@ namespace SliceRush.Gameplay
                 return;
             }
 
-            float spin = Mathf.Lerp(_launchSettings.MinSpin, _launchSettings.MaxSpin, (float)_random.NextDouble());
+            float minSpin = data != null ? data.SpinRange.x : _launchSettings.MinSpin;
+            float maxSpin = data != null ? data.SpinRange.y : _launchSettings.MaxSpin;
+            float spin = Mathf.Lerp(minSpin, maxSpin, (float)_random.NextDouble());
             if (_random.Next(2) == 0)
             {
                 spin = -spin;
             }
 
+            // Speed times m and gravity times m squared is the same arc, gone through m times as fast, so it
+            // still has the same peak and still fits the screen.
+            float speed = data != null ? data.LaunchSpeedMultiplier : 1f;
             var position = new Vector2(launch.StartX, launch.StartY);
-            var velocity = new Vector2(launch.VelocityX, launch.VelocityY);
+            var velocity = new Vector2(launch.VelocityX, launch.VelocityY) * speed;
             fruit.Bind(_clock, _bounds, _pool);
-            fruit.Launch(position, velocity, tuning.Gravity, spin, scale, ++_nextSpawnId);
-            EventBus.Publish(new FruitLaunched(fruit.SpawnId, position, velocity));
+            fruit.Launch(position, velocity, tuning.Gravity * speed * speed, spin, scale, ++_nextSpawnId);
+            EventBus.Publish(new FruitLaunched(fruit.SpawnId, position, velocity, fruit.FruitId));
         }
     }
 }
