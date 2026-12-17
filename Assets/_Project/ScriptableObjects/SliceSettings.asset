@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2310f85db3f50553ebb8d6bbf3cba693, type: 3}
+  m_Name: SliceSettings
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.SliceSettings
+  _halfSeparationSpeed: 1.8
+  _minHalfSpin: 60
+  _maxHalfSpin: 240
+  _halfTilt: 55
+  _halfTumbleSpeed: 140
+  _hitStopEnabled: 0
+  _hitStopSeconds: 0.03
+  _burstParticles: 14
+  _sprayParticles: 10
+  _dropletParticles: 8
+  _juiceReferenceRadius: 0.5
