@@ -25,6 +25,9 @@ namespace SliceRush.Gameplay
         [Tooltip("The few drops that fall with gravity.")]
         [SerializeField] private ParticleSystem _droplets;
 
+        // The first time a script asks for its transform the engine makes a small object to hand back. Asking in Awake,
+        // when the pool makes the burst, spends that once there and not in the middle of a game.
+        private Transform _transform;
         private ObjectPool<JuiceBurst> _pool;
         private float _age;
         private bool _isPlaying;
@@ -34,6 +37,11 @@ namespace SliceRush.Gameplay
 
         /// <summary>The colour the burst was last played with.</summary>
         public Color Color { get; private set; }
+
+        private void Awake()
+        {
+            _transform = transform;
+        }
 
         /// <summary>Says which pool to return to.</summary>
         public void Bind(ObjectPool<JuiceBurst> pool)
@@ -51,7 +59,7 @@ namespace SliceRush.Gameplay
         public void Play(Vector2 position, Vector2 direction, Color color, int burstCount, int sprayCount, int dropletCount)
         {
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            transform.SetPositionAndRotation(new Vector3(position.x, position.y, 0f), Quaternion.Euler(0f, 0f, angle));
+            _transform.SetPositionAndRotation(new Vector3(position.x, position.y, 0f), Quaternion.Euler(0f, 0f, angle));
             Color = color;
             _age = 0f;
             _isPlaying = true;
