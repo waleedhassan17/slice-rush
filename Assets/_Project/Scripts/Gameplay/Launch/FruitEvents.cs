@@ -9,12 +9,16 @@ namespace SliceRush.Gameplay
     public readonly struct FruitLaunched
     {
         /// <summary>Creates the event.</summary>
-        public FruitLaunched(int spawnId, Vector2 position, Vector2 velocity)
+        public FruitLaunched(int spawnId, Vector2 position, Vector2 velocity, string fruitId = "")
         {
+            FruitId = fruitId;
             SpawnId = spawnId;
             Position = position;
             Velocity = velocity;
         }
+
+        /// <summary>Which kind of fruit it is, as in <c>FruitData.Id</c>. Empty if the spawner doesn't say.</summary>
+        public string FruitId { get; }
 
         /// <summary>The fruit's number, counting up from 1 for each spawner. It is not reused while the game runs.</summary>
         public int SpawnId { get; }
@@ -55,8 +59,9 @@ namespace SliceRush.Gameplay
         /// <summary>Creates the event.</summary>
         public FruitSliced(
             string fruitId, int spawnId, Vector2 position, Vector2 direction, int swipeId, double time,
-            Color juiceColor, float juiceAmount, float radius)
+            Color juiceColor, float juiceAmount, float radius, Sprite splatter)
         {
+            Splatter = splatter;
             FruitId = fruitId;
             SpawnId = spawnId;
             Position = position;
@@ -94,5 +99,8 @@ namespace SliceRush.Gameplay
 
         /// <summary>The fruit's radius, scale included.</summary>
         public float Radius { get; }
+
+        /// <summary>The stain to leave on the background. May be null for a fruit that leaves none.</summary>
+        public Sprite Splatter { get; }
     }
 }
