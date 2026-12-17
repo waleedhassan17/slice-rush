@@ -30,6 +30,11 @@ namespace SliceRush.EditorTools
         private const int JuicePrewarm = 8;
         private const int JuiceMax = 24;
 
+        // The most splatters on the wall at once is the cap in SliceSettings. The pool must hold at least that many.
+        private const int SplatterPrewarm = 24;
+        private const int SplatterMax = 24;
+        private const string BackgroundName = "Background";
+
         /// <summary>Makes sure the pool config lists the fruit prefab. An entry that is already there is left as it is.</summary>
         public static void EnsureFruitPoolEntry()
         {
@@ -41,6 +46,12 @@ namespace SliceRush.EditorTools
         {
             EnsurePoolEntry(AssetPaths.FruitHalfPrefab, HalfPrewarm, HalfMax);
             EnsurePoolEntry(AssetPaths.JuiceBurstPrefab, JuicePrewarm, JuiceMax);
+        }
+
+        /// <summary>Makes sure the pool config lists the splatter prefab.</summary>
+        public static void EnsureVarietyPoolEntries()
+        {
+            EnsurePoolEntry(AssetPaths.SplatterPrefab, SplatterPrewarm, SplatterMax);
         }
 
         /// <summary>Makes sure the pool config lists a prefab. An entry that is already there is left as it is.</summary>
@@ -150,6 +161,38 @@ namespace SliceRush.EditorTools
             AssetFactory.SetReference(juice, "_pools", registry);
             AssetFactory.SetReference(juice, "_burstPrefab", juicePrefab);
             AssetFactory.SetReference(juice, "_settings", sliceSettings);
+
+            SceneBuilder.Save(scene, AssetPaths.GameScene);
+        }
+
+        /// <summary>
+        /// Gives the spawner the fruit catalog and adds the splatter system to the GameplaySystems object, wired to the
+        /// pools, the camera and the background it paints on.
+        /// </summary>
+        public static void BuildVarietyInGameScene()
+        {
+            Scene scene = SceneBuilder.OpenOrCreate(AssetPaths.GameScene);
+
+            var catalog = AssetFactory.LoadRequired<FruitCatalog>(AssetPaths.FruitCatalog);
+            var sliceSettings = AssetFactory.LoadRequired<SliceSettings>(AssetPaths.SliceSettings);
+            var splatterPrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.SplatterPrefab).GetComponent<Splatter>();
+
+            Transform systemsRoot = SceneBuilder.FindOrCreateRoot(scene, SystemsRootName, out _).transform;
+            Transform systems = systemsRoot.Find(GameplaySystemsName)
+                ?? throw new System.InvalidOperationException("The Game scene has no GameplaySystems object. Run Day 3 setup first.");
+            Camera camera = SceneBuilder.FindOrCreateRoot(scene, CameraName, out _).GetComponent<Camera>();
+            Transform background = SceneBuilder.FindOrCreateRoot(scene, BackgroundName, out _).transform;
+
+            PoolRegistry registry = systems.GetComponent<PoolRegistry>();
+            TemporarySpawner spawner = systems.GetComponent<TemporarySpawner>();
+            AssetFactory.SetReference(spawner, "_catalog", catalog);
+
+            SplatterSystem splatters = systems.gameObject.GetOrAdd<SplatterSystem>();
+            AssetFactory.SetReference(splatters, "_pools", registry);
+            AssetFactory.SetReference(splatters, "_prefab", splatterPrefab);
+            AssetFactory.SetReference(splatters, "_settings", sliceSettings);
+            AssetFactory.SetReference(splatters, "_camera", camera);
+            AssetFactory.SetReference(splatters, "_background", background);
 
             SceneBuilder.Save(scene, AssetPaths.GameScene);
         }

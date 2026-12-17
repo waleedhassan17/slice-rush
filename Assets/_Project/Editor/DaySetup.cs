@@ -103,5 +103,49 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 4 complete.");
         }
+
+        /// <summary>
+        /// Makes every fruit data driven: the splatter sprites and prefab, the eight fruit (models, flesh, materials and
+        /// data), the catalog, the one generic Fruit prefab, and the catalog and splatter system in the Game scene.
+        /// </summary>
+        [MenuItem(MenuRoot + "Day 5", priority = 5)]
+        public static void RunDay5()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            // The first Day 3 prefab had a green marker block, and its material is no longer used by anything.
+            if (AssetDatabase.LoadAssetAtPath<Material>(AssetPaths.FruitMarkerMaterial) != null)
+            {
+                AssetDatabase.DeleteAsset(AssetPaths.FruitMarkerMaterial);
+            }
+
+            SplatterBuilder.CreateAssets();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            var fruits = FruitFactory.Run(FruitFactoryPaths.Project, SplatterBuilder.LoadSprites());
+            FruitCatalog catalog = FruitCatalogBuilder.Build(AssetPaths.FruitCatalog, fruits);
+            AssetDatabase.SaveAssets();
+
+            string report = FruitCatalogEditor.Describe(catalog, out bool valid);
+            if (!valid)
+            {
+                throw new System.InvalidOperationException("The fruit catalog is not valid after setup. " + report);
+            }
+
+            Debug.Log("[Setup] " + report);
+
+            FruitPrefabBuilder.CreateMaterials();
+            FruitPrefabBuilder.Build();
+            GameplaySystemsBuilder.EnsureVarietyPoolEntries();
+            AssetDatabase.SaveAssets();
+            GameplaySystemsBuilder.BuildVarietyInGameScene();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 5 complete.");
+        }
     }
 }
