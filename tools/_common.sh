@@ -45,7 +45,8 @@ run_tests() {
   local xml="Logs/$name.xml" log="Logs/$name.log"
   rm -f "$xml"
   # No -quit here: it would stop the Editor before the tests finish.
-  run_unity "$log" -runTests -testPlatform "$platform" -testResults "$ROOT/$xml"
+  # Set TEST_FILTER to a test name, a class or a semicolon-separated list to run just those.
+  run_unity "$log" -runTests -testPlatform "$platform" -testResults "$ROOT/$xml" ${TEST_FILTER:+-testFilter "$TEST_FILTER"}
   check_compiler_output "$log" || fail "$platform tests did not run: the code does not compile. See $log"
   [[ -s "$xml" ]] || fail "$platform tests produced no results (Unity exit code $UNITY_EXIT). See $log"
 
