@@ -141,10 +141,10 @@
 - `tools/*.sh test-*` now take `TEST_FILTER` (a test name or class) to run just some tests.
 
 ### Known bugs
-- **A pooled burst makes one small allocation the first time it really plays.** The engine sets its particle
-  systems up then. It is once per burst, never again, and there are at most 24 bursts, so it isn't garbage per
-  frame. The allocation test plays every burst once before it measures. I tried to move this to load time (play and
-  step each burst in `Awake`), but it didn't remove it reliably, so I took that code out again.
+- ~~A pooled burst makes one small allocation the first time it really plays.~~ **Fixed on Day 5.** The cause was not the
+  particle systems: it was the first use of `transform` on each pooled object, which makes a small object for the engine
+  to hand back. `JuiceBurst` now asks for it once in `Awake`, and the allocation test no longer needs to play every burst
+  first.
 - **A half only goes back to its pool by falling off the bottom,** so it relies on gravity being above zero, as every
   real launch is. A half cut from a fruit held still with no gravity (only tests do that) never leaves.
 
@@ -167,3 +167,73 @@
   and adds the splatters. It replaces the placeholder fields on `Fruit` and the pre-cut sphere halves.
 - Scoring and the combo rules (a later day) can listen to `FruitSliced`, which already carries the fruit, the swipe
   number, the position and the juice colour.
+
+## Day 5: data-driven fruit variety (2026-12-17)
+
+### Done
+- **FruitData** (a ScriptableObject): id, name, behaviour (Normal, Bomb, PowerUp, MultiHit, Golden), whole mesh, left and
+  right half meshes, skin and flesh materials, juice colour and amount, stain sprite, base points, radius, scale range,
+  spawn weight, launch speed multiplier, spin range and slice sound key. `juiceAmount` is my addition to the work order.
+- **FruitCatalog:** the list of fruit, with `Validate` (an empty catalog, an empty entry, a duplicate id, a missing mesh
+  or material, a weight that isn't above zero, bad radius or ranges). `OnValidate` logs a warning, and the inspector
+  has a **Validate** button that lists every problem, or shows each fruit's chance of being launched. The spawner
+  validates it too and stops with one error that lists the problems, instead of launching broken fruit.
+- **WeightedRandom<T>:** pure C#, seeded by the caller's `System.Random`, one number per pick, no garbage. A weight of zero
+  is never picked.
+- **One Fruit prefab and one FruitHalf prefab.** `Fruit.Configure(FruitData)` sets the mesh, material and size when it is
+  launched, and `Slice` gives the halves their meshes and the skin and flesh materials from the same data. The Day 3
+  green marker block and its material are gone.
+- **The spawner** picks a kind by weight, uses that kind's own scale and spin ranges, and its `launchSpeedMultiplier` m
+  (speed times m, gravity times m squared: the same arc, only quicker). With no catalog it still launches the prefab
+  as it is.
+- **FruitFactory (Editor):** with no models it makes eight fruit from code: apple, orange, lemon, lime, watermelon,
+  kiwi, plum and peach. Each has a mesh with its own shape and a small stem on most, a
+  skin picture, a flesh picture (seeds, rind, segments, pits) and material, both halves with the flesh as the last
+  submesh, and a FruitData. Common fruit weigh 1.0 and the watermelon 0.5. With models in `Art/Fruits/Source` it
+  imports them instead (import settings, scaled to the standard size and centred, halved, flesh made, data made).
+  Nothing that exists is overwritten, so a fruit changed by hand is kept.
+- **Splatters:** `SplatterSystem` leaves a stain on the background where a fruit is cut. It sits right behind the cut
+  as seen from the camera, is turned along the swipe, is a random size, is tinted with the juice colour, fades over
+  3 seconds and goes back to its pool. The cap is 24 and the oldest goes first. Four stain pictures are made by code.
+  All numbers are in `SliceSettings`.
+- **Setup:** **Slice Rush > Setup > Day 5** runs all of that, checks the catalog and fails if it isn't valid. I ran it
+  on a clean slate and again: the 477 asset files (scenes, prefabs, assets, materials, pictures, meshes, metas) were
+  identical.
+- Tests: **286 EditMode and 98 PlayMode, all passing** (51 EditMode and 24 PlayMode are new). In short: 100,000 draws
+  within 1.5 points of the weights; a zero weight is never drawn; the same seed gives the same sequence; the catalog
+  finds a missing mesh, a duplicate id and a zero weight; each of the eight fruit has closed whole and half meshes, the
+  halves fit the whole, and the flesh face lies on the cut and faces away from its half; one Fruit prefab and one
+  FruitHalf prefab; a model (made by the test as an OBJ file) is imported, scaled and halved; running the factory twice
+  changes nothing; each fruit is launched and cut once in the real scene with the right meshes, skin and flesh
+  materials, juice colour and stain; thirty real cuts in a row stay at the cap of 24; stains fade and go back to their
+  pool; and the spawner's choices follow the weights and repeat with a seed.
+- **Found by the tests and fixed:** the stems were not closed (their two end caps ran the wrong way round the ring, 16
+  open edges on the apple). The Day 3 peak test assumed one gravity for every fruit. A splatter and a burst each made
+  an allocation the first time one was used (see Day 4's note above).
+- **Checked on purpose:** I broke the code six ways: `>=` in the weighted pick, no duplicate-id check, weights ignored
+  by the picker, no stain cap, `Configure` not setting the mesh, and gravity not squared. Each was caught by the tests
+  meant to catch it, and I restored each one.
+
+### Known bugs
+- **The first splatter of a session allocates about 15,000 small objects once** (the first time the engine meets a sprite
+  in this scene, seen in the Editor). It happens once, not each frame, and may be Editor only. Not checked on a phone.
+- **The stem jumps when a fruit is cut.** The halves are cut ahead of time with the stem on the top half, while the whole
+  fruit turns freely, so at the moment of the cut the stem can appear to move.
+- **Stains fade on real time,** not the gameplay clock, so they keep fading while the game is paused or in hit-stop.
+
+### Not checked yet
+- **I have not seen any of it.** Batch mode draws nothing. How the eight fruit, their skins and flesh, and the stains
+  look, and whether a lime can be told from a kiwi at a glance, is unchecked. `PLAYTEST.md` says what to look at.
+- **Only my own OBJ sphere has been imported,** not a real model. A real model might have several materials, a different
+  scale, or an open mesh (the halver needs a closed one and says so).
+- **Nothing has run on a phone.** Fruit and stain counts at once, and the cost of 24 stains, are untested there.
+- All the new feel numbers (stain size 0.8 to 1.4, start alpha 0.85, fade 3 s, the radii, the watermelon's speed 0.9,
+  the lime's 1.05) are starting values.
+
+### Blocked
+- Nothing.
+
+### Next
+- Scoring and combos can use `FruitSliced`, which now carries the fruit's id, so each kind can score its own
+  `basePoints`. `FruitBehaviour` is ready for bombs and power-ups, which will be new rows of data.
+- A fruit's `sliceSoundKey` is set but not used until the audio day.
