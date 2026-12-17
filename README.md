@@ -25,7 +25,8 @@ Close the Unity Editor first. Every script prints PASS or FAIL and exits non-zer
 | PlayMode tests | `tools/test-play.sh` | `tools/test-play.ps1` |
 | Run a day's setup | `tools/setup-day.sh 2` | `tools/setup-day.ps1 2` |
 
-Logs and test results go to `Logs/`.
+Logs and test results go to `Logs/`. To run only some tests, set `TEST_FILTER` to a test name or class, for example
+`TEST_FILTER=SliceRush.Tests.PlayMode.SlicingTests tools/test-play.sh`.
 
 ## Setup menu
 
@@ -39,6 +40,12 @@ the Game scene.
 materials, and places the GameplaySystems object (pool registry, gameplay clock, temporary spawner and the launch
 debug view) in the Game scene.
 
+**Slice Rush > Setup > Day 4** creates the slice settings, the juice (picture, shader, material and prefab), the
+placeholder fruit's two halves and cut-face material, and the FruitHalf prefab, and puts the SliceDetector and the
+JuiceSystem in the Game scene.
+
+**Slice Rush > Tools > Halve Selected Mesh** cuts the selected mesh across its middle and saves the two halves next to it.
+
 Run them in order. They are safe to run again: they update what they made and keep anything you added.
 
 ## Where things are
@@ -48,7 +55,7 @@ Run them in order. They are safe to run again: they update what they made and ke
 | `Assets/_Project/Scripts/Core` | State machine, event bus, service locator, object pool, logging, boot |
 | `Assets/_Project/Scripts/Services` | Saving, audio and haptics |
 | `Assets/_Project/Scripts/Data` | ScriptableObject types and save data |
-| `Assets/_Project/Scripts/Gameplay` | Camera bounds, the blade, launching (solver, fruit, spawner), the pool registry and the gameplay clock |
+| `Assets/_Project/Scripts/Gameplay` | Camera bounds, the blade, launching (solver, fruit, spawner), slicing (detector, halves, juice), the pool registry and the gameplay clock |
 | `Assets/_Project/Editor` | Setup scripts |
 | `Assets/_Project/Tests` | EditMode and PlayMode tests |
 
