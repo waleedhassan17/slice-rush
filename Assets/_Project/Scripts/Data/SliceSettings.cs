@@ -42,6 +42,22 @@ namespace SliceRush.Data
         [Tooltip("The radius that counts as a normal size. Bigger fruit make proportionally more juice.")]
         [SerializeField, Min(0.05f)] private float _juiceReferenceRadius = 0.5f;
 
+        [Header("Splatters")]
+        [Tooltip("The most stains on the background at once. When another is made, the oldest goes at once.")]
+        [SerializeField, Range(1, 64)] private int _splatterCap = 24;
+
+        [Tooltip("How long a stain takes to fade away, in seconds.")]
+        [SerializeField, Min(0.1f)] private float _splatterFadeSeconds = 3f;
+
+        [Tooltip("How solid a new stain is, from 0 (invisible) to 1.")]
+        [SerializeField, Range(0f, 1f)] private float _splatterStartAlpha = 0.85f;
+
+        [Tooltip("The smallest size of a stain, for a fruit of the reference size.")]
+        [SerializeField, Min(0.05f)] private float _splatterMinScale = 0.8f;
+
+        [Tooltip("The largest size of a stain, for a fruit of the reference size.")]
+        [SerializeField, Min(0.05f)] private float _splatterMaxScale = 1.4f;
+
         private const float HitStopMaxSeconds = 0.25f;
 
         /// <summary>Sideways speed of each half away from the cut, in world units per second.</summary>
@@ -77,9 +93,25 @@ namespace SliceRush.Data
         /// <summary>The radius that gets the base amounts of juice.</summary>
         public float JuiceReferenceRadius => _juiceReferenceRadius;
 
+        /// <summary>The most stains on the background at once.</summary>
+        public int SplatterCap => _splatterCap;
+
+        /// <summary>How long a stain takes to fade away, in seconds.</summary>
+        public float SplatterFadeSeconds => _splatterFadeSeconds;
+
+        /// <summary>How solid a new stain is.</summary>
+        public float SplatterStartAlpha => _splatterStartAlpha;
+
+        /// <summary>The smallest stain size multiple.</summary>
+        public float SplatterMinScale => _splatterMinScale;
+
+        /// <summary>The largest stain size multiple.</summary>
+        public float SplatterMaxScale => _splatterMaxScale;
+
         private void OnValidate()
         {
             _maxHalfSpin = Mathf.Max(_maxHalfSpin, _minHalfSpin);
+            _splatterMaxScale = Mathf.Max(_splatterMaxScale, _splatterMinScale);
         }
     }
 }
