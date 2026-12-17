@@ -197,6 +197,7 @@ GameObject:
   - component: {fileID: 489848548}
   - component: {fileID: 489848553}
   - component: {fileID: 489848552}
+  - component: {fileID: 489848554}
   m_Layer: 0
   m_Name: GameplaySystems
   m_TagString: Untagged
@@ -252,6 +253,7 @@ MonoBehaviour:
   _launchSettings: {fileID: 11400000, guid: c59aa227230538c5bb9d11a1bb71d498, type: 2}
   _settings: {fileID: 11400000, guid: ea283c9abb088ab94b4dcab962130182, type: 2}
   _fruitPrefab: {fileID: 1333612781233701336, guid: 70d61838dfa8bbdebb6b8abfd8edacce, type: 3}
+  _catalog: {fileID: 11400000, guid: 195707e9d9d51781295c9dd2bd898a3a, type: 2}
   _startOnLoad: 1
 --- !u!114 &489848550
 MonoBehaviour:
@@ -315,6 +317,23 @@ MonoBehaviour:
   _halfPrefab: {fileID: 7475194940808269296, guid: 5b4d219f0e2499c1190e1817097d11ad, type: 3}
   _spawners:
   - {fileID: 489848549}
+--- !u!114 &489848554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489848546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97e702ec5e5ded7f8be253eba1c1d98e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Gameplay.SplatterSystem
+  _pools: {fileID: 489848551}
+  _prefab: {fileID: 1210243587894333926, guid: 00b8687648423c04ba7fd6f5b2c52290, type: 3}
+  _settings: {fileID: 11400000, guid: 094ec19a7c1a6633faa190bce89d8be0, type: 2}
+  _camera: {fileID: 1743182304}
+  _background: {fileID: 532367152}
 --- !u!1 &532367149
 GameObject:
   m_ObjectHideFlags: 0
