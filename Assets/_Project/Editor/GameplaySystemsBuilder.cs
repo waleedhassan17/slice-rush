@@ -22,10 +22,31 @@ namespace SliceRush.EditorTools
         private const string GameplaySystemsName = "GameplaySystems";
         private const string CameraName = "Main Camera";
 
+        // Enough halves for two per fruit cut at the busiest, which is a handful of fruit a second falling for 2 seconds.
+        private const int HalfPrewarm = 24;
+        private const int HalfMax = 96;
+
+        // A burst lasts about a second, and one is played for each fruit cut.
+        private const int JuicePrewarm = 8;
+        private const int JuiceMax = 24;
+
         /// <summary>Makes sure the pool config lists the fruit prefab. An entry that is already there is left as it is.</summary>
         public static void EnsureFruitPoolEntry()
         {
-            var prefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.FruitPrefab);
+            EnsurePoolEntry(AssetPaths.FruitPrefab, FruitPrewarm, FruitMax);
+        }
+
+        /// <summary>Makes sure the pool config lists the halves and the juice bursts.</summary>
+        public static void EnsureSlicingPoolEntries()
+        {
+            EnsurePoolEntry(AssetPaths.FruitHalfPrefab, HalfPrewarm, HalfMax);
+            EnsurePoolEntry(AssetPaths.JuiceBurstPrefab, JuicePrewarm, JuiceMax);
+        }
+
+        /// <summary>Makes sure the pool config lists a prefab. An entry that is already there is left as it is.</summary>
+        public static void EnsurePoolEntry(string prefabPath, int prewarm, int max)
+        {
+            var prefab = AssetFactory.LoadRequired<GameObject>(prefabPath);
             var config = AssetFactory.LoadRequired<PoolConfig>(AssetPaths.PoolConfig);
             if (config.TryGetEntry(prefab, out _))
             {
@@ -37,8 +58,8 @@ namespace SliceRush.EditorTools
             entries.arraySize++;
             SerializedProperty entry = entries.GetArrayElementAtIndex(entries.arraySize - 1);
             entry.FindPropertyRelative("_prefab").objectReferenceValue = prefab;
-            entry.FindPropertyRelative("_prewarm").intValue = FruitPrewarm;
-            entry.FindPropertyRelative("_max").intValue = FruitMax;
+            entry.FindPropertyRelative("_prewarm").intValue = prewarm;
+            entry.FindPropertyRelative("_max").intValue = max;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(config);
             Debug.Log($"[Setup] Added {prefab.name} to {AssetPaths.PoolConfig}");
@@ -89,6 +110,46 @@ namespace SliceRush.EditorTools
                 // Only the first time, so a later run doesn't undo someone's choice.
                 debugDraw.enabled = false;
             }
+
+            SceneBuilder.Save(scene, AssetPaths.GameScene);
+        }
+
+        /// <summary>
+        /// Adds the slice detector and the juice system to the GameplaySystems object, wired to the Blade, the
+        /// spawner, the pools and their settings.
+        /// </summary>
+        public static void BuildSlicingInGameScene()
+        {
+            Scene scene = SceneBuilder.OpenOrCreate(AssetPaths.GameScene);
+
+            var sliceSettings = AssetFactory.LoadRequired<SliceSettings>(AssetPaths.SliceSettings);
+            var halfPrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.FruitHalfPrefab).GetComponent<FruitHalf>();
+            var juicePrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.JuiceBurstPrefab).GetComponent<JuiceBurst>();
+
+            Transform systemsRoot = SceneBuilder.FindOrCreateRoot(scene, SystemsRootName, out _).transform;
+            Transform systems = systemsRoot.Find(GameplaySystemsName)
+                ?? throw new System.InvalidOperationException("The Game scene has no GameplaySystems object. Run Day 3 setup first.");
+            Blade blade = Object.FindAnyObjectByType<Blade>(FindObjectsInactive.Include)
+                ?? throw new System.InvalidOperationException("The Game scene has no Blade. Run Day 2 setup first.");
+            CameraBounds cameraBounds = SceneBuilder.FindOrCreateRoot(scene, CameraName, out _).GetComponent<CameraBounds>();
+
+            PoolRegistry registry = systems.GetComponent<PoolRegistry>();
+            GameplayClock clock = systems.GetComponent<GameplayClock>();
+            TemporarySpawner spawner = systems.GetComponent<TemporarySpawner>();
+
+            SliceDetector detector = systems.gameObject.GetOrAdd<SliceDetector>();
+            AssetFactory.SetReference(detector, "_blade", blade);
+            AssetFactory.SetReference(detector, "_pools", registry);
+            AssetFactory.SetReference(detector, "_clock", clock);
+            AssetFactory.SetReference(detector, "_bounds", cameraBounds);
+            AssetFactory.SetReference(detector, "_settings", sliceSettings);
+            AssetFactory.SetReference(detector, "_halfPrefab", halfPrefab);
+            AssetFactory.SetReferences(detector, "_spawners", new Object[] { spawner });
+
+            JuiceSystem juice = systems.gameObject.GetOrAdd<JuiceSystem>();
+            AssetFactory.SetReference(juice, "_pools", registry);
+            AssetFactory.SetReference(juice, "_burstPrefab", juicePrefab);
+            AssetFactory.SetReference(juice, "_settings", sliceSettings);
 
             SceneBuilder.Save(scene, AssetPaths.GameScene);
         }

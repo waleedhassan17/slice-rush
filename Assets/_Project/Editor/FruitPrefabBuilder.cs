@@ -68,9 +68,27 @@ namespace SliceRush.EditorTools
 
         private static void Configure(GameObject root)
         {
-            root.GetOrAdd<Fruit>();
+            Fruit fruit = root.GetOrAdd<Fruit>();
             BuildPart(root.transform, VisualName, PrimitiveType.Sphere, AssetPaths.FruitMaterial, Vector3.zero, 1f);
             BuildPart(root.transform, MarkerName, PrimitiveType.Cube, AssetPaths.FruitMarkerMaterial, MarkerPosition, MarkerSize);
+            WireHalves(fruit);
+        }
+
+        // What a cut leaves behind. The halves exist once Day 4's setup has run, and this is skipped until then.
+        private static void WireHalves(Fruit fruit)
+        {
+            var left = AssetDatabase.LoadAssetAtPath<Mesh>(AssetPaths.PlaceholderLeftMesh);
+            var right = AssetDatabase.LoadAssetAtPath<Mesh>(AssetPaths.PlaceholderRightMesh);
+            var flesh = AssetDatabase.LoadAssetAtPath<Material>(AssetPaths.FleshPlaceholderMaterial);
+            if (left == null || right == null || flesh == null)
+            {
+                return;
+            }
+
+            AssetFactory.SetReference(fruit, "_leftHalfMesh", left);
+            AssetFactory.SetReference(fruit, "_rightHalfMesh", right);
+            AssetFactory.SetReference(fruit, "_skinMaterial", AssetFactory.LoadRequired<Material>(AssetPaths.FruitMaterial));
+            AssetFactory.SetReference(fruit, "_fleshMaterial", flesh);
         }
 
         private static void BuildPart(

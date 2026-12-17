@@ -79,5 +79,29 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 3 complete.");
         }
+
+        /// <summary>
+        /// Makes cutting work: the settings, the juice, the two halves of the placeholder fruit, the FruitHalf and
+        /// JuiceBurst prefabs and their pools, and the slice detector and juice system in the Game scene.
+        /// </summary>
+        [MenuItem(MenuRoot + "Day 4", priority = 4)]
+        public static void RunDay4()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            SliceBuilder.CreateAssets();
+            AssetDatabase.SaveAssets();
+
+            FruitPrefabBuilder.Build();
+            GameplaySystemsBuilder.EnsureSlicingPoolEntries();
+            AssetDatabase.SaveAssets();
+            GameplaySystemsBuilder.BuildSlicingInGameScene();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 4 complete.");
+        }
     }
 }
