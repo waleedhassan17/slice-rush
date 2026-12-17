@@ -176,3 +176,74 @@ Newest day last. Each entry says what was chosen and why.
 - **The placeholder fruit has a small green block on its front,** because a plain sphere shows no spin.
 - **The sphere's collider is not copied,** because cutting is done by the game and not by physics.
 
+
+## Day 4 (2026-12-17)
+
+### Differences from the work order or CLAUDE.md
+
+- **`Fruit.Slice` takes a `SliceKit` as well as the result.** The kit holds the half pool, the settings, the clock and
+  the camera bounds. A fruit then needs no way to look them up, and nothing is looked up while playing.
+- **The halves are cut ahead of time** (by `MeshHalver`, in the Editor), not while playing. Cutting a mesh at run
+  time would allocate, and the work order says to use `MeshHalver` as an Editor tool. The price: every fruit's cut
+  runs through its middle (the plane Y = 0), so the cut face is always the same, and a stem may jump at the cut.
+  `MeshHalver` is general, so a run-time cut remains possible later.
+- **The test assembly for EditMode now references `SliceRush.Editor`,** so tests can call `MeshHalver`.
+- **`TEST_FILTER` was added to the test scripts** so one test can be run on its own.
+
+### Detection
+
+- **Detection runs after the blade and after the fruit has moved** (execution order -30; the blade is -50 and
+  launchables -40). The detector then knows where each fruit was and is, which is exactly the span of time the
+  frame's segments cover.
+- **A fruit's position at a segment's time is a straight line between the two.** The blade point relative to the fruit
+  then moves in a straight line too, so the test is a plain segment against a circle at the origin. It is exact for
+  the motion the fruit really has (a fruit's arc is a curve, but over one frame it is close enough to straight).
+- **Double precision, and the segment's direction as a unit vector,** so very long or very short segments stay
+  exact.
+- **A tangent touch is a miss,** and **a segment of no length never cuts.** An in-and-out chord of no length isn't a cut.
+- **A cut needs the blade to be inside the fruit and then leave, or the swipe to end there.** The detector keeps a
+  small list of "this swipe is inside this fruit" across frames, so a swipe can enter in one frame and leave in the
+  next. A swipe that ends inside cuts along the path it had inside.
+- **A tap can't cut,** because the blade only makes segments when the finger moves fast enough. With no segment
+  there is nothing to test. This is a property of the blade (Day 2), and the test for it is in PlayMode.
+- **Two swipes through one fruit in the same frame cut it once,** for the swipe that came first.
+- **Halves are protected twice:** the detector only looks at `Fruit`, and `CanBeSliced` is false for a half. The
+  second is the one that would catch a later change that makes the detector look at every launchable.
+
+### Halves
+
+- **Each half is turned about the swipe line,** starting at 55 degrees and keeping on at 140 degrees a second, in
+  opposite directions for the two. This swings both cut faces toward the camera, so the flesh is visible. The tests check
+  that both cut faces face the camera (z of the normal is below -0.5) and face the cut.
+- **Separation is the swipe's normal times a speed, added to the fruit's velocity,** so the halves move apart exactly
+  at a right angle to the swipe and the pair's average velocity stays the fruit's.
+- **A half uses the fruit's gravity.** It leaves the screen like a fruit does, off the bottom, and goes back to its
+  pool without a "missed" event.
+
+### Hit-stop
+
+- **A hit-stop is a budget of seconds that the gameplay clock takes from the frame,** once per frame. The blade, the
+  trail and the UI use real time, so they carry on. Asking again takes the longer of the two and never adds, so five fruit
+  cut in one swipe don't freeze the game for five times as long. It is capped at 0.25 s. It is off by default.
+
+### Juice
+
+- **The colour is set on the particle system's own start colour and the number with `Emit`,** because the modules'
+  own curves would allocate when changed.
+- **A burst lives on real time,** not gameplay time. It ends when its particles are gone, or after 3 seconds at the
+  most, so a burst whose particles never finish can't keep a pooled object for ever.
+- **The cost of the first play** of each burst is described in PROGRESS under Known bugs.
+
+### MeshHalver
+
+- **Vertices within a tiny distance of the plane are moved onto it.** The built-in sphere's equator is about 1e-9 off
+  the plane, and cutting there made slivers of triangles that broke the cut face's orientation.
+- **The cut face is the last submesh,** with its own vertices (so its normal is the plane's) and UVs fitted to the
+  outline's bounds, so a round flesh picture always meets the edge.
+- **A mesh and a plane that don't meet give no halves.** The tool says so, and the setup refuses to continue.
+
+### Tests
+
+- **Gravity decides what a test can check.** A fruit held still with no gravity gives halves that never fall off the
+  screen, so the tests that need halves to leave (500 slices, the real arc) use a fruit that is dropped or thrown.
+- **The allocation test plays every burst once first,** for the reason in PROGRESS.
