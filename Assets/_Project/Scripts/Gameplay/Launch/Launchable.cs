@@ -31,6 +31,12 @@ namespace SliceRush.Gameplay
         /// <summary>Where it is.</summary>
         public Vector2 Position { get; private set; }
 
+        /// <summary>
+        /// Where it was at the start of the latest <see cref="Step"/>, even a step of zero length. The cutting
+        /// code interpolates between this and <see cref="Position"/> to know where it was during the frame.
+        /// </summary>
+        public Vector2 PreviousPosition { get; private set; }
+
         /// <summary>How fast it is moving, in world units per second.</summary>
         public Vector2 Velocity { get; private set; }
 
@@ -55,6 +61,9 @@ namespace SliceRush.Gameplay
         /// <summary>True from <see cref="Launch"/> until it is halted or released.</summary>
         public bool IsLaunched => _isLaunched;
 
+        /// <summary>Whether the blade may cut it right now. Things that can never be cut, such as halves, say no.</summary>
+        public virtual bool CanBeSliced => false;
+
         /// <summary>Sets where the time step comes from. Without a clock it only moves when <see cref="Step"/> is called.</summary>
         public void Bind(GameplayClock clock)
         {
@@ -68,9 +77,12 @@ namespace SliceRush.Gameplay
         /// <param name="angularVelocity">Spin in degrees per second.</param>
         /// <param name="scale">Size multiplier. Also scales <see cref="Radius"/>.</param>
         /// <param name="spawnId">A number for telling launches apart in events.</param>
-        public void Launch(Vector2 position, Vector2 velocity, float gravity, float angularVelocity, float scale, int spawnId)
+        /// <param name="startAngle">Starting turn around the Z axis, in degrees.</param>
+        public void Launch(
+            Vector2 position, Vector2 velocity, float gravity, float angularVelocity, float scale, int spawnId, float startAngle = 0f)
         {
             Position = position;
+            PreviousPosition = position;
             Velocity = velocity;
             LaunchPosition = position;
             LaunchVelocity = velocity;
@@ -79,7 +91,7 @@ namespace SliceRush.Gameplay
             SpawnId = spawnId;
             Radius = _baseRadius * scale;
             Age = 0f;
-            _angle = 0f;
+            _angle = startAngle;
             _isLaunched = true;
 
             _transform.localScale = new Vector3(scale, scale, scale);
@@ -93,7 +105,13 @@ namespace SliceRush.Gameplay
         /// </summary>
         public void Step(float deltaTime)
         {
-            if (!_isLaunched || deltaTime <= 0f)
+            if (!_isLaunched)
+            {
+                return;
+            }
+
+            PreviousPosition = Position;
+            if (deltaTime <= 0f)
             {
                 return;
             }
@@ -123,6 +141,7 @@ namespace SliceRush.Gameplay
         {
             _isLaunched = false;
             Position = Vector2.zero;
+            PreviousPosition = Vector2.zero;
             Velocity = Vector2.zero;
             LaunchPosition = Vector2.zero;
             LaunchVelocity = Vector2.zero;
@@ -144,6 +163,23 @@ namespace SliceRush.Gameplay
         protected void Halt()
         {
             _isLaunched = false;
+        }
+
+        /// <summary>Changes the radius at scale 1. For things whose size depends on what they are, such as each kind of fruit.</summary>
+        protected void SetBaseRadius(float baseRadius)
+        {
+            _baseRadius = Mathf.Max(0.01f, baseRadius);
+            Radius = _baseRadius * (_isLaunched ? _transform.localScale.x : 1f);
+        }
+
+        /// <summary>
+        /// The rotation to show for a given turn around the Z axis. The default is a flat spin. Overrides can
+        /// add a turn about another axis, to tumble toward the camera.
+        /// </summary>
+        /// <param name="zAngle">Degrees turned so far around Z, starting angle included.</param>
+        protected virtual Quaternion ComputeRotation(float zAngle)
+        {
+            return Quaternion.Euler(0f, 0f, zAngle);
         }
 
         /// <summary>Called at the end of <see cref="Launch"/>.</summary>
@@ -172,7 +208,7 @@ namespace SliceRush.Gameplay
 
         private void ApplyTransform()
         {
-            _transform.SetPositionAndRotation(new Vector3(Position.x, Position.y, 0f), Quaternion.Euler(0f, 0f, _angle));
+            _transform.SetPositionAndRotation(new Vector3(Position.x, Position.y, 0f), ComputeRotation(_angle));
         }
     }
 }
