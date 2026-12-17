@@ -45,4 +45,54 @@ namespace SliceRush.Gameplay
         /// <summary>Where it was when it went below the screen.</summary>
         public Vector2 Position { get; }
     }
+
+    /// <summary>
+    /// Published when the blade cuts a fruit, at the moment the halves are made. Scoring, combos, juice and
+    /// splatters listen to this. The fruit has already gone back to its pool, so everything they need is here.
+    /// </summary>
+    public readonly struct FruitSliced
+    {
+        /// <summary>Creates the event.</summary>
+        public FruitSliced(
+            string fruitId, int spawnId, Vector2 position, Vector2 direction, int swipeId, double time,
+            Color juiceColor, float juiceAmount, float radius)
+        {
+            FruitId = fruitId;
+            SpawnId = spawnId;
+            Position = position;
+            Direction = direction;
+            SwipeId = swipeId;
+            Time = time;
+            JuiceColor = juiceColor;
+            JuiceAmount = juiceAmount;
+            Radius = radius;
+        }
+
+        /// <summary>Which kind of fruit it was.</summary>
+        public string FruitId { get; }
+
+        /// <summary>The number the fruit had when it was launched.</summary>
+        public int SpawnId { get; }
+
+        /// <summary>Where the fruit was when it was cut.</summary>
+        public Vector2 Position { get; }
+
+        /// <summary>The way the blade went, as a unit vector.</summary>
+        public Vector2 Direction { get; }
+
+        /// <summary>The swipe that made the cut. Fruit with the same number were cut by one swipe.</summary>
+        public int SwipeId { get; }
+
+        /// <summary>When the blade came out of the fruit, on the blade's clock.</summary>
+        public double Time { get; }
+
+        /// <summary>The colour of its juice.</summary>
+        public Color JuiceColor { get; }
+
+        /// <summary>How much juice it gives, as a multiplier. 1 is normal.</summary>
+        public float JuiceAmount { get; }
+
+        /// <summary>The fruit's radius, scale included.</summary>
+        public float Radius { get; }
+    }
 }
