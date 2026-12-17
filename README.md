@@ -44,6 +44,11 @@ debug view) in the Game scene.
 placeholder fruit's two halves and cut-face material, and the FruitHalf prefab, and puts the SliceDetector and the
 JuiceSystem in the Game scene.
 
+**Slice Rush > Setup > Day 5** makes the fruit data driven. It creates the four stain pictures and the Splatter
+prefab, then the eight fruit (a mesh, two halves, a skin and a flesh picture and material, and a `FruitData` each),
+the fruit catalog, and the one generic Fruit prefab, and puts the catalog and the SplatterSystem in the Game scene. To
+use your own models, put them in `Assets/_Project/Art/Fruits/Source` first (see the README there).
+
 **Slice Rush > Tools > Halve Selected Mesh** cuts the selected mesh across its middle and saves the two halves next to it.
 
 Run them in order. They are safe to run again: they update what they made and keep anything you added.
@@ -54,9 +59,10 @@ Run them in order. They are safe to run again: they update what they made and ke
 |---|---|
 | `Assets/_Project/Scripts/Core` | State machine, event bus, service locator, object pool, logging, boot |
 | `Assets/_Project/Scripts/Services` | Saving, audio and haptics |
-| `Assets/_Project/Scripts/Data` | ScriptableObject types and save data |
-| `Assets/_Project/Scripts/Gameplay` | Camera bounds, the blade, launching (solver, fruit, spawner), slicing (detector, halves, juice), the pool registry and the gameplay clock |
-| `Assets/_Project/Editor` | Setup scripts |
+| `Assets/_Project/Scripts/Data` | ScriptableObject types (settings, `FruitData`, `FruitCatalog`) and save data |
+| `Assets/_Project/Scripts/Gameplay` | Camera bounds, the blade, launching (solver, fruit, spawner), slicing (detector, halves, juice, stains), the pool registry and the gameplay clock |
+| `Assets/_Project/Editor` | Setup scripts and the fruit factory |
+| `Assets/_Project/Art/Fruits` | The fruit meshes, halves, pictures and materials. `Source` is where models go to be imported |
 | `Assets/_Project/Tests` | EditMode and PlayMode tests |
 
 Project rules are in `CLAUDE.md`, progress in `PROGRESS.md`, and the reasons behind choices in
