@@ -47,6 +47,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Gameplay.Fruit
   _baseRadius: 0.5
+  _fruitId: placeholder
+  _leftHalfMesh: {fileID: 4300000, guid: f1003f2d10a03bafc806212eb3dffd47, type: 2}
+  _rightHalfMesh: {fileID: 4300000, guid: ebe5cf2ba27c6f0bdaf36e13ea2fbc11, type: 2}
+  _skinMaterial: {fileID: 2100000, guid: 2e4eaa475f3d59645b3b46a036407bfd, type: 2}
+  _fleshMaterial: {fileID: 2100000, guid: 07969ba76f7448977bbf9c881f844327, type: 2}
+  _juiceColor: {r: 1, g: 0.55, b: 0.1, a: 1}
+  _juiceAmount: 1
 --- !u!1 &5334927795334381307
 GameObject:
   m_ObjectHideFlags: 0
