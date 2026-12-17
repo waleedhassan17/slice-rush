@@ -99,6 +99,15 @@ namespace SliceRush.EditorTools
             return new HalvedAssets(left, right, halves);
         }
 
+        /// <summary>
+        /// Saves a mesh as an asset. If one is already there, its contents are replaced and the asset keeps its identity,
+        /// so prefabs that use it stay connected. The mesh is named after the file.
+        /// </summary>
+        public static Mesh SaveMeshAsset(Mesh mesh, string path)
+        {
+            return Save(mesh, path, Path.GetFileNameWithoutExtension(path));
+        }
+
         // Keeps the asset's identity when it exists, so prefabs that use it stay connected.
         private static Mesh Save(Mesh mesh, string path, string name)
         {

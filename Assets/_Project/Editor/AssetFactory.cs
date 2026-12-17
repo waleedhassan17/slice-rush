@@ -9,6 +9,7 @@ namespace SliceRush.EditorTools
     internal static class AssetFactory
     {
         private const string UnlitShader = "Universal Render Pipeline/Unlit";
+        private const string BaseMap = "_BaseMap";
         private const string LitShader = "Universal Render Pipeline/Lit";
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
@@ -58,6 +59,31 @@ namespace SliceRush.EditorTools
 
             var material = new Material(shader);
             material.SetColor(BaseColor, color);
+            material.SetFloat(Smoothness, smoothness);
+            material.SetFloat(Metallic, 0f);
+            Create(material, path);
+        }
+
+        /// <summary>
+        /// Creates a lit, non-metallic material that shows a picture, unless it exists. The picture is set before the
+        /// material is saved, so the file is the same on the first run and on every run after it.
+        /// </summary>
+        public static void CreateTexturedLitMaterialIfMissing(string path, Texture2D picture, float smoothness)
+        {
+            if (File.Exists(path))
+            {
+                return;
+            }
+
+            Shader shader = Shader.Find(LitShader);
+            if (shader == null)
+            {
+                throw new FileNotFoundException($"Shader '{LitShader}' was not found. Is URP installed?");
+            }
+
+            var material = new Material(shader);
+            material.SetColor(BaseColor, Color.white);
+            material.SetTexture(BaseMap, picture);
             material.SetFloat(Smoothness, smoothness);
             material.SetFloat(Metallic, 0f);
             Create(material, path);

@@ -17,6 +17,9 @@ namespace SliceRush.EditorTools
             /// <summary>An ordinary colour picture for a material.</summary>
             Color,
 
+            /// <summary>A colour picture that repeats across, so it can wrap round a fruit without a seam.</summary>
+            ColorRepeating,
+
             /// <summary>A sprite with a soft edge, drawn without a mesh outline.</summary>
             Sprite
         }
@@ -86,8 +89,8 @@ namespace SliceRush.EditorTools
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
             importer.isReadable = false;
-            importer.mipmapEnabled = kind == Kind.Color;
-            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.mipmapEnabled = kind != Kind.Sprite;
+            importer.wrapMode = kind == Kind.ColorRepeating ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
             importer.alphaIsTransparency = true;
             importer.sRGBTexture = true;

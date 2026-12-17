@@ -27,6 +27,12 @@ namespace SliceRush.EditorTools
         public const string PlaceholderName = "PlaceholderFruit";
         public const string PlaceholderLeftMesh = MeshFolder + "/PlaceholderFruit_Left.asset";
         public const string PlaceholderRightMesh = MeshFolder + "/PlaceholderFruit_Right.asset";
+        public const string FruitArt = Root + "Art/Fruits";
+        public const string FruitDataFolder = Root + "ScriptableObjects/Fruits";
+        public const string FruitCatalog = Root + "ScriptableObjects/FruitCatalog.asset";
+        public const string SplatterMaterial = Root + "Art/Materials/Splatter.mat";
+        public const string SplatterPrefab = Root + "Prefabs/Splatter.prefab";
+        public const string SplatterPictureFormat = FruitArt + "/Textures/Splatter_{0}.png";
         public const string FruitHalfPrefab = Root + "Prefabs/FruitHalf.prefab";
         public const string JuiceBurstPrefab = Root + "Prefabs/JuiceBurst.prefab";
     }
