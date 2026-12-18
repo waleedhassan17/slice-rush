@@ -64,6 +64,18 @@ namespace SliceRush.Gameplay
         /// <summary>Whether the blade may cut it right now. Things that can never be cut, such as halves, say no.</summary>
         public virtual bool CanBeSliced => false;
 
+        /// <summary>
+        /// Called by the slice detector when the blade has cut it. A fruit falls into halves, a bomb goes off. The
+        /// default does nothing and says no, so things that can't be cut need no code.
+        /// </summary>
+        /// <param name="result">Where and which way the blade went.</param>
+        /// <param name="kit">The halves' pool and settings.</param>
+        /// <returns>True if it was cut.</returns>
+        public virtual bool TryCut(in SliceResult result, SliceKit kit)
+        {
+            return false;
+        }
+
         /// <summary>Sets where the time step comes from. Without a clock it only moves when <see cref="Step"/> is called.</summary>
         public void Bind(GameplayClock clock)
         {
@@ -192,7 +204,8 @@ namespace SliceRush.Gameplay
         {
         }
 
-        private void Awake()
+        /// <summary>Caches the transform. Overrides must call the base.</summary>
+        protected virtual void Awake()
         {
             _transform = transform;
             Radius = _baseRadius;

@@ -134,12 +134,14 @@ namespace SliceRush.Data
                 problems.Add($"{where}: the whole mesh is not assigned.");
             }
 
-            if (_leftHalfMesh == null)
+            // A bomb is never cut in two, so it needs no halves and no flesh.
+            bool needsHalves = _behaviour != FruitBehaviour.Bomb;
+            if (needsHalves && _leftHalfMesh == null)
             {
                 problems.Add($"{where}: the left half mesh is not assigned.");
             }
 
-            if (_rightHalfMesh == null)
+            if (needsHalves && _rightHalfMesh == null)
             {
                 problems.Add($"{where}: the right half mesh is not assigned.");
             }
@@ -149,7 +151,7 @@ namespace SliceRush.Data
                 problems.Add($"{where}: the skin material is not assigned.");
             }
 
-            if (_fleshMaterial == null)
+            if (needsHalves && _fleshMaterial == null)
             {
                 problems.Add($"{where}: the flesh material is not assigned.");
             }

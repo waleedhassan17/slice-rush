@@ -57,6 +57,11 @@ namespace SliceRush.Data
                 }
 
                 fruit.CollectProblems(problems, $"'{fruit.name}' (entry {i})");
+                if (fruit.Behaviour == FruitBehaviour.Bomb)
+                {
+                    problems.Add($"'{fruit.name}' (entry {i}) is a bomb. Bombs are launched by the bomb rules, not picked from the fruit catalog.");
+                }
+
                 for (int earlier = 0; earlier < i; earlier++)
                 {
                     FruitData other = _fruits[earlier];

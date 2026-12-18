@@ -60,6 +60,12 @@ namespace SliceRush.Gameplay
                 return;
             }
 
+            if (data.Behaviour == FruitBehaviour.Bomb)
+            {
+                GameLog.Error(LogCategory.Gameplay, $"'{data.name}' is a bomb. A bomb is launched as a Bomb, not as a Fruit.", this);
+                return;
+            }
+
             _data = data;
             _filter.sharedMesh = data.WholeMesh;
             _renderer.sharedMaterial = data.SkinMaterial;
@@ -128,6 +134,12 @@ namespace SliceRush.Gameplay
             return true;
         }
 
+        /// <inheritdoc />
+        public override bool TryCut(in SliceResult result, SliceKit kit)
+        {
+            return Slice(result, kit);
+        }
+
         /// <summary>Gives the fruit back to the pool it came from.</summary>
         public void ReturnToPool()
         {
@@ -191,7 +203,7 @@ namespace SliceRush.Gameplay
         {
             State = FruitState.Missed;
             Halt();
-            EventBus.Publish(new FruitMissed(SpawnId, Position));
+            EventBus.Publish(new FruitMissed(SpawnId, Position, FruitId, _data != null ? _data.Radius : 0f));
             ReturnToPool();
         }
     }

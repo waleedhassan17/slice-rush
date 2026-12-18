@@ -9,8 +9,9 @@ namespace SliceRush.Gameplay
     public readonly struct FruitLaunched
     {
         /// <summary>Creates the event.</summary>
-        public FruitLaunched(int spawnId, Vector2 position, Vector2 velocity, string fruitId = "")
+        public FruitLaunched(int spawnId, Vector2 position, Vector2 velocity, string fruitId = "", int burstId = 0)
         {
+            BurstId = burstId;
             FruitId = fruitId;
             SpawnId = spawnId;
             Position = position;
@@ -19,6 +20,9 @@ namespace SliceRush.Gameplay
 
         /// <summary>Which kind of fruit it is, as in <c>FruitData.Id</c>. Empty if the spawner doesn't say.</summary>
         public string FruitId { get; }
+
+        /// <summary>Which burst it was launched in. Things launched together share a number. 0 if the spawner doesn't say.</summary>
+        public int BurstId { get; }
 
         /// <summary>The fruit's number, counting up from 1 for each spawner. It is not reused while the game runs.</summary>
         public int SpawnId { get; }
@@ -37,11 +41,19 @@ namespace SliceRush.Gameplay
     public readonly struct FruitMissed
     {
         /// <summary>Creates the event.</summary>
-        public FruitMissed(int spawnId, Vector2 position)
+        public FruitMissed(int spawnId, Vector2 position, string fruitId = "", float dataRadius = 0f)
         {
             SpawnId = spawnId;
             Position = position;
+            FruitId = fruitId;
+            DataRadius = dataRadius;
         }
+
+        /// <summary>Which kind of fruit it was. Empty if the sender doesn't say.</summary>
+        public string FruitId { get; }
+
+        /// <summary>The radius of its kind, before the random scale, which decides how big it counts as. 0 if not said.</summary>
+        public float DataRadius { get; }
 
         /// <summary>The number the fruit had when it was launched.</summary>
         public int SpawnId { get; }
