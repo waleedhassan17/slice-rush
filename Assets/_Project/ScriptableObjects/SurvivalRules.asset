@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e25229965ddc6c095a0d800e7e3c29ea, type: 3}
+  m_Name: SurvivalRules
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.SurvivalRules
+  _maxFreshness: 100
+  _drainSmall: 12
+  _drainMedium: 18
+  _drainLarge: 25
+  _smallMaxRadius: 0.45
+  _largeMinRadius: 0.6
+  _chainMinimum: 3
+  _chainRefill: 4
+  _chainWindow: 0.6
+  _bombDamage: 45
+  _lowThreshold: 25
+  _bombChance: 0.08
+  _noBombSeconds: 5
+  _noBombPairSeconds: 30
+  _freezeSeconds: 0.25
+  _recoverSeconds: 0.4
+  _stunSeconds: 0.6
+  _fadeSeconds: 0.8
+  _freezeOnGameOver: 1
+  _sepiaMaxAlpha: 0.75
+  _puddleColor: {r: 0.36, g: 0.16, b: 0.31, a: 1}
+  _puddleRiseSeconds: 0.25
+  _puddleFadeSeconds: 1
+  _puddleHeight: 1.1
+  _puddleWidth: 2.2
+  _shakeAmplitude: 0.35
+  _shakeSeconds: 0.45
+  _ringSeconds: 0.5
+  _ringSize: 9
+  _lowPulseHertz: 2.5

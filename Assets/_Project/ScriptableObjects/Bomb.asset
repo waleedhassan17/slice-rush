@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 670f73e61e003459d81741a92cf2307d, type: 3}
+  m_Name: Bomb
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.FruitData
+  _id: bomb
+  _displayName: Seed-pod bomb
+  _behaviour: 1
+  _wholeMesh: {fileID: 4300000, guid: 9cdd0b40e3938f151879bb1f7cde9921, type: 2}
+  _leftHalfMesh: {fileID: 0}
+  _rightHalfMesh: {fileID: 0}
+  _skinMaterial: {fileID: 2100000, guid: 57ae1289b0f4b23f19a13b927a1572fc, type: 2}
+  _fleshMaterial: {fileID: 0}
+  _juiceColor: {r: 1, g: 0.86, b: 0.36, a: 1}
+  _juiceAmount: 0
+  _splatterSprite: {fileID: 0}
+  _basePoints: 0
+  _radius: 0.5
+  _scaleRange: {x: 1, y: 1}
+  _spawnWeight: 1
+  _launchSpeedMultiplier: 1
+  _spinRange: {x: 40, y: 120}
+  _sliceSoundKey: sfx_bomb_blast

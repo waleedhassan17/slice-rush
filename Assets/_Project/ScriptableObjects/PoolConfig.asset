@@ -25,3 +25,12 @@ MonoBehaviour:
   - _prefab: {fileID: 1080845343491616990, guid: 00b8687648423c04ba7fd6f5b2c52290, type: 3}
     _prewarm: 24
     _max: 24
+  - _prefab: {fileID: 1777703070337674675, guid: 707081a077da23a2497dd178d30abe61, type: 3}
+    _prewarm: 4
+    _max: 8
+  - _prefab: {fileID: 5502139085948995974, guid: 1b4e9a6a418ac7b8d921d44065271ae2, type: 3}
+    _prewarm: 8
+    _max: 8
+  - _prefab: {fileID: 3993863295867198006, guid: e287072d0a0e2357aa9c767fabb648b5, type: 3}
+    _prewarm: 2
+    _max: 4
