@@ -6,6 +6,8 @@
     "SliceRush.Editor",
     "SliceRush.Tests.Shared",
     "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],
