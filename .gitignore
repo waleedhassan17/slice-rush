@@ -33,6 +33,8 @@
 ExportedObj/
 
 # Build output and crash files
+/Builds/
+/.utmp/
 *.apk
 *.aab
 *.unitypackage
