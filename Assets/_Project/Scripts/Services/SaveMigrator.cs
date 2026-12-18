@@ -15,6 +15,10 @@ namespace SliceRush.Services
                     case 0:
                         // Version 1 is the first released format, so there is nothing to convert.
                         break;
+                    case 1:
+                        // Version 2 added the best score of each mode. An old file has none: start them at 0.
+                        data.EnsureBestScores();
+                        break;
                 }
             }
 
