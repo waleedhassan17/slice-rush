@@ -69,7 +69,7 @@ namespace SliceRush.EditorTools
 
         // Starts from the template's mobile pipeline and turns off what a game of flat-lit fruit in
         // front of a backdrop doesn't use.
-        private static void ConfigurePipeline()
+        internal static void ConfigurePipeline()
         {
             RenderPipelineAsset pipeline = LoadPipeline();
             var serialized = new SerializedObject(pipeline);
