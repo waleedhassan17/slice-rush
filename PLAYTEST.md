@@ -182,3 +182,38 @@ by itself. Nothing here has been seen by eye yet: all of it was checked by tests
 see the bomb's glow in sunlight?
 
 The fastest things to change are the numbers in `Assets/_Project/ScriptableObjects/SurvivalRules.asset`.
+
+
+## Day 7: the first playable
+
+Run **Slice Rush > Setup > Day 7** if you haven't (it is safe to run again), open `Assets/_Project/Scenes/Boot.unity` and press Play: **always start
+from Boot**. Nothing here has been seen by eye yet: it was all checked by tests, and nothing has run on a phone. Press **F3** at any time to show the
+frame-rate readout.
+
+1. **The menu:** the title, a green **PLAY SURVIVAL** button and your best score should be on screen, and nothing should be moving. Is it clear what to
+   press? Is the title readable? Press Back (Escape) in the Editor: nothing should happen (it quits only on a phone).
+2. **Play:** press the button. The score (top left) should read 0, with BEST under it, and a green leaf with 100 on a dark pill at the top right, next to a
+   dim pause button. Does anything cover the play area? Is the score big enough to read at a glance?
+3. **The score:** cut a fruit. The number should jump by 1 and swell for a quarter of a second. Cut three in one swipe: it should go up by 3. Does the
+   punch feel good or fussy? Is it too big or too small? (`HudView`: strength 0.28, 0.28 s.)
+4. **The leaf:** miss some fruit. The leaf should empty from the top, lean to the left and turn from green to a dry brown. At 24 or less the whole
+   thing should swell and shrink. Can you see how fresh you are without reading the number? Does it look like a leaf or like a blob? Is the number on its pill readable?
+5. **Game over:** let Freshness run out, or cut a bomb at 45 or less. The sepia fades in as before, then a card should scale in over the dimmed screen with
+   **BOOM!** or **WILTED** at the top and the score counting up from 0 for about a second. Beat your best (the first run always does): a gold **NEW BEST** seal
+   should pop on the corner when the count finishes. Do the fruit sliced, accuracy and time look right? Is the count too slow or too quick?
+6. **The buttons:** press **RETRY** straight away: for half a second it should do nothing. After that it should start a fresh run: score 0, a full upright
+   leaf, no leftover fruit. Does the half second feel like a bug or like protection? Press **MENU** instead: you should be back at the title, with the new best.
+7. **Back (Escape):** at the menu it does nothing in the Editor. On the game over card it should go to the menu. During play it should do nothing at all.
+8. **A worse run:** play badly on purpose. The card should show `BEST` and your old best, and no seal.
+9. **Debug readout:** press F3. A bar at the top should show frames a second, the slowest frame and the 1% low. Press F3 again: it goes away.
+10. **Quality:** is anything blurry, clipped or too close to an edge? Rotate the Game view to a very wide and a very tall shape: do the panels stay on screen?
+
+**On a phone (the first APK):** install it with `adb install -r Builds/Android/SliceRush-*.apk`.
+- Does it start in the menu and stay at **60 fps**? Show the readout with a **three-finger tap**: how low does the 1% low go, and when (first cut, a bomb, the game over)?
+- Is the **Back button** right on your phone (menu leaves the app, game over goes to the menu, play ignores it)?
+- Does the leaf, the score or the pause button sit under a notch or a rounded corner? (The panels fit the safe area.)
+- Can your thumb reach the buttons on the card? Is the blade as good on glass as it was in the Editor?
+- Does the first cut hitch? Does the first game over hitch (the save is written then)?
+- Does a three-finger tap show the readout without also cutting something?
+
+The fastest things to change are `HudView` (punch), `GameOverPanel` (count-up, card and button times) and `LeafMeter` (lean, colours, swell). All are serialized fields on the prefabs in `Assets/_Project/Prefabs/UI`.
