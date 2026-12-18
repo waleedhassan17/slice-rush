@@ -308,7 +308,7 @@ namespace SliceRush.Tests.PlayMode
             Assert.That(result.BombsHit, Is.EqualTo(1));
             Assert.That(result.Cause, Is.EqualTo(RunEndCause.Quit));
             Assert.That(result.Mode, Is.EqualTo(GameMode.Survival));
-            Assert.That(result.Score, Is.Zero, "A placeholder until scoring exists.");
+            Assert.That(result.Score, Is.EqualTo(3), "Three apples, one base point each.");
             Assert.That(result.DurationSeconds, Is.EqualTo(_g.Run.RunSeconds).Within(1e-4f));
             Assert.That(result.DurationSeconds, Is.GreaterThan(2f), "Gameplay seconds: the freezes are not counted.");
             Assert.That(_g.Run.LastResult.FruitsSliced, Is.EqualTo(3));
@@ -328,15 +328,12 @@ namespace SliceRush.Tests.PlayMode
 
             var run = Object.FindAnyObjectByType<RunController>();
             Assert.That(run, Is.Not.Null);
-            Assert.That(run.State, Is.EqualTo(RunState.Idle), "The menu comes first.");
+            yield return FramesAfterBoot(30);
+            Assert.That(run.State, Is.EqualTo(RunState.Idle), "The menu waits for the player: nothing starts by itself.");
+            Assert.That(GameManager.Instance.State, Is.EqualTo(GameState.Menu));
 
-            frames = 0;
-            while (GameManager.Instance.State != GameState.Playing)
-            {
-                yield return null;
-                Assert.That(++frames, Is.LessThan(300), "The run never started by itself.");
-            }
-
+            run.StartRun();
+            Assert.That(GameManager.Instance.State, Is.EqualTo(GameState.Playing));
             Assert.That(run.State, Is.EqualTo(RunState.Running));
 
             run.EndRun(RunEndCause.Quit);
@@ -345,6 +342,19 @@ namespace SliceRush.Tests.PlayMode
             run.StartRun();
             Assert.That(GameManager.Instance.State, Is.EqualTo(GameState.Playing));
             Assert.That(run.State, Is.EqualTo(RunState.Running));
+
+            run.EndRun(RunEndCause.Quit);
+            run.ReturnToMenu();
+            Assert.That(GameManager.Instance.State, Is.EqualTo(GameState.Menu));
+            Assert.That(run.State, Is.EqualTo(RunState.Idle));
+        }
+
+        private static IEnumerator FramesAfterBoot(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                yield return null;
+            }
         }
 
         // The bot cuts every other fruit once it is up on the screen, and the first bomb it sees. Returns the bombs cut.

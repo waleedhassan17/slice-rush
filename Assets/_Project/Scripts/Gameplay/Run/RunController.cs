@@ -21,9 +21,6 @@ namespace SliceRush.Gameplay
         // After the clock (-200), before the spawner and everything that reads how long the run has gone on.
         private const int ExecutionOrder = -150;
 
-        // With a menu in front, the run waits this long after the menu appears. Until there is a real Play button.
-        private const float AutoStartDelaySeconds = 0.75f;
-
         [SerializeField] private SurvivalRules _rules;
         [SerializeField] private GameplayClock _clock;
         [SerializeField] private PoolRegistry _pools;
@@ -33,14 +30,12 @@ namespace SliceRush.Gameplay
         [SerializeField] private BombBlastPlayer _blast;
         [SerializeField] private BladeStun _stun;
 
-        [Tooltip("Start a run by itself when the game is ready. A stand-in for a Play button, which comes with the menus.")]
-        [SerializeField] private bool _autoStart = true;
+        [Tooltip("The score of the run. Optional: without it the score is always 0.")]
+        [SerializeField] private ScorePresenter _score;
 
-        private float _menuSeenAt = -1f;
         private bool _bombInProgress;
         private Vector2 _lastBombPosition;
         private RunEndCause _cause;
-        private bool _waitingToAutoStart;
 
         /// <summary>The mode being played. Only Survival has rules so far.</summary>
         public GameMode Mode { get; private set; } = GameMode.Survival;
@@ -75,13 +70,15 @@ namespace SliceRush.Gameplay
         /// <summary>The blast the run uses.</summary>
         public BombBlastPlayer Blast => _blast;
 
+        /// <summary>The score of the run. Null if the scene has none.</summary>
+        public ScorePresenter Score => _score;
+
         /// <summary>
         /// Begins a new run: puts everything back as <see cref="ResetRun"/> does, moves the game to Playing and starts
         /// the spawner. Safe to call at any time, including in the middle of a run: it starts over.
         /// </summary>
         public void StartRun()
         {
-            _waitingToAutoStart = false;
             ResetRun();
 
             GameManager manager = GameManager.Instance;
@@ -114,10 +111,23 @@ namespace SliceRush.Gameplay
             EndRun(RunEndCause.Quit);
         }
 
-        /// <summary>Stops the run from starting by itself. A test that wants a quiet scene calls it before <see cref="ResetRun"/>.</summary>
-        public void CancelAutoStart()
+        /// <summary>
+        /// Leaves the run for the menu: puts the play area back as <see cref="ResetRun"/> does and, with a game manager,
+        /// moves the game from GameOver or Paused to the Menu. A run that is still going is ended first, as a quit.
+        /// </summary>
+        public void ReturnToMenu()
         {
-            _waitingToAutoStart = false;
+            if (State == RunState.Running)
+            {
+                EndRun(RunEndCause.Quit);
+            }
+
+            ResetRun();
+            GameManager manager = GameManager.Instance;
+            if (manager != null && GameStateMachine.IsLegal(manager.State, GameState.Menu))
+            {
+                manager.TryTransition(GameState.Menu);
+            }
         }
 
         /// <summary>
@@ -135,6 +145,10 @@ namespace SliceRush.Gameplay
             _stun.Clear();
             _clock.ResetEffects();
             _freshness.ResetFreshness();
+            if (_score != null)
+            {
+                _score.ResetScore();
+            }
 
             RunSeconds = 0f;
             FruitsSliced = 0;
@@ -186,7 +200,6 @@ namespace SliceRush.Gameplay
             EventBus.Subscribe<BombHit>(OnBombHit);
             EventBus.Subscribe<FreshnessEmpty>(OnFreshnessEmpty);
             _blast.SequenceFinished += OnSequenceFinished;
-            _waitingToAutoStart = _autoStart;
         }
 
         private void OnDisable()
@@ -208,43 +221,6 @@ namespace SliceRush.Gameplay
                 RunSeconds += _clock.DeltaTime;
             }
 
-            if (_waitingToAutoStart)
-            {
-                TryAutoStart();
-            }
-        }
-
-        // With no game manager the run starts at once. With one it starts a moment after the menu is up, so the menu
-        // is seen first.
-        private void TryAutoStart()
-        {
-            GameManager manager = GameManager.Instance;
-            if (manager == null)
-            {
-                _waitingToAutoStart = false;
-                if (State == RunState.Idle)
-                {
-                    StartRun();
-                }
-
-                return;
-            }
-
-            if (manager.State != GameState.Menu)
-            {
-                return;
-            }
-
-            if (_menuSeenAt < 0f)
-            {
-                _menuSeenAt = FrameTime.UnscaledNow;
-            }
-
-            if (FrameTime.UnscaledNow - _menuSeenAt >= AutoStartDelaySeconds)
-            {
-                _waitingToAutoStart = false;
-                StartRun();
-            }
         }
 
         private void OnMissed(FruitMissed missed)
@@ -302,7 +278,12 @@ namespace SliceRush.Gameplay
         private void Finish()
         {
             State = RunState.Ended;
-            LastResult = new RunResult(Mode, 0, RunSeconds, FruitsSliced, FruitsMissed, BombsHit, _cause);
+
+            // The best score is settled before anyone hears the run is over, so the game-over screen can say "new best".
+            int score = _score != null ? _score.Total : 0;
+            ScoreCommit commit = _score != null ? _score.CommitBest(Mode) : default;
+            LastResult = new RunResult(
+                Mode, score, RunSeconds, FruitsSliced, FruitsMissed, BombsHit, _cause, commit.Best, commit.IsNewBest);
 
             GameManager manager = GameManager.Instance;
             if (manager != null && manager.State == GameState.Playing)
