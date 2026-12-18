@@ -259,7 +259,7 @@ namespace SliceRush.EditorTools
         }
 
         // Keeps the triangle unless it has no area, which is what the very top and bottom rings of the body make.
-        private static void AddIfSolid(List<Vector3> positions, List<int> into, int a, int b, int c)
+        internal static void AddIfSolid(List<Vector3> positions, List<int> into, int a, int b, int c)
         {
             if (Vector3.Cross(positions[b] - positions[a], positions[c] - positions[a]).sqrMagnitude < DegenerateArea * DegenerateArea)
             {
@@ -272,7 +272,7 @@ namespace SliceRush.EditorTools
         }
 
         // Adds a closed shell's triangles, turned around if they came out facing inward.
-        private static void AppendOutward(List<Vector3> positions, List<int> shell, List<int> into)
+        internal static void AppendOutward(List<Vector3> positions, List<int> shell, List<int> into)
         {
             float volume = 0f;
             for (int i = 0; i < shell.Count; i += 3)

@@ -35,5 +35,18 @@ namespace SliceRush.EditorTools
         public const string SplatterPictureFormat = FruitArt + "/Textures/Splatter_{0}.png";
         public const string FruitHalfPrefab = Root + "Prefabs/FruitHalf.prefab";
         public const string JuiceBurstPrefab = Root + "Prefabs/JuiceBurst.prefab";
+        public const string BombFolder = Root + "Art/Bomb";
+        public const string BombMesh = BombFolder + "/SeedPodBomb.asset";
+        public const string BombSkinTexture = BombFolder + "/SeedPodBomb_Skin.png";
+        public const string BombSkinMaterial = BombFolder + "/SeedPodBomb_Skin.mat";
+        public const string BombCoreSprite = BombFolder + "/SeedPodBomb_Core.png";
+        public const string BombData = Root + "ScriptableObjects/Bomb.asset";
+        public const string BombPrefab = Root + "Prefabs/Bomb.prefab";
+        public const string SurvivalRules = Root + "ScriptableObjects/SurvivalRules.asset";
+        public const string SurvivalArtFolder = Root + "Art/Survival";
+        public const string PuddleSprite = SurvivalArtFolder + "/MissPuddle.png";
+        public const string RingSprite = SurvivalArtFolder + "/ShockwaveRing.png";
+        public const string MissPuddlePrefab = Root + "Prefabs/MissPuddle.prefab";
+        public const string ExplosionBurstPrefab = Root + "Prefabs/ExplosionBurst.prefab";
     }
 }
