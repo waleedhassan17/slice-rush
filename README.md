@@ -49,6 +49,15 @@ prefab, then the eight fruit (a mesh, two halves, a skin and a flesh picture and
 the fruit catalog, and the one generic Fruit prefab, and puts the catalog and the SplatterSystem in the Game scene. To
 use your own models, put them in `Assets/_Project/Art/Fruits/Source` first (see the README there).
 
+**Slice Rush > Setup > Day 6** adds Survival's rules: the `SurvivalRules` asset (Freshness numbers, bomb rules, blast and
+game-over timings), the seed-pod bomb (mesh, skin, core picture, data, prefab and its fuse sparks), the miss puddle and the
+shockwave ring and explosion pictures and prefabs, the pool entries, and, in the Game scene, a Survival object (run
+controller, Freshness meter, blast, puddles, blade stun, bomb lane), the camera shake, the HUD meter and the sepia overlay.
+It also turns off the spawner's own start: the run controller starts the run.
+
+**Slice Rush > Tools > Capture Bomb Screenshot** writes `Logs/bomb-colour.png` and `Logs/bomb-greyscale.png`. It needs a
+graphics device, so in batch mode leave out `-nographics`.
+
 **Slice Rush > Tools > Halve Selected Mesh** cuts the selected mesh across its middle and saves the two halves next to it.
 
 Run them in order. They are safe to run again: they update what they made and keep anything you added.
@@ -61,7 +70,10 @@ Run them in order. They are safe to run again: they update what they made and ke
 | `Assets/_Project/Scripts/Services` | Saving, audio and haptics |
 | `Assets/_Project/Scripts/Data` | ScriptableObject types (settings, `FruitData`, `FruitCatalog`) and save data |
 | `Assets/_Project/Scripts/Gameplay` | Camera bounds, the blade, launching (solver, fruit, spawner), slicing (detector, halves, juice, stains), the pool registry and the gameplay clock |
-| `Assets/_Project/Editor` | Setup scripts and the fruit factory |
+| `Assets/_Project/Scripts/Gameplay/Survival` | Freshness (rules, presenter, events) and the miss puddle |
+| `Assets/_Project/Scripts/Gameplay/Bomb` | The bomb, its events, spawn rules and lane |
+| `Assets/_Project/Scripts/Gameplay/Run` | The run controller, the blast sequence and its effects (shake, ring, explosions, sepia) |
+| `Assets/_Project/Editor` | Setup scripts, the fruit factory and the bomb builder |
 | `Assets/_Project/Art/Fruits` | The fruit meshes, halves, pictures and materials. `Source` is where models go to be imported |
 | `Assets/_Project/Tests` | EditMode and PlayMode tests |
 
