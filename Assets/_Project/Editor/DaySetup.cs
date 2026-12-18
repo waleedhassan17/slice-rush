@@ -180,5 +180,27 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 6 complete.");
         }
+
+        /// <summary>
+        /// Makes the first playable: the score, the main menu, HUD with the Freshness leaf, game over screen and debug
+        /// overlay in the Game scene, the event system for the buttons, and the mobile settings for Android.
+        /// </summary>
+        [MenuItem(MenuRoot + "Day 7", priority = 7)]
+        public static void RunDay7()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            UiBuilder.CreateArt();
+            UiBuilder.BuildPrefabs();
+            AssetDatabase.SaveAssets();
+            UiBuilder.BuildInGameScene();
+            MobileConfigurator.Apply();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 7 complete.");
+        }
     }
 }
