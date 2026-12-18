@@ -325,3 +325,92 @@ Newest day last. Each entry says what was chosen and why.
 - **A pooled object keeps its own `Transform`.** Asking for `transform` the first time makes a small object for the engine to
   hand back. It happened inside the cut, once for each pooled splatter and burst. Both now ask in `Awake`. This is what
   Day 4 called the first-play cost of a burst, so its warm-up in the test is gone.
+
+## Day 6 (2026-12-18)
+
+Bombs and the Freshness meter.
+
+### Time
+
+- **`Time.unscaledDeltaTime` is real time even under `Time.captureFramerate`.** The tests found it: every sequence on unscaled
+  time (the blast, the stun, the pulse) ran on the wall clock while the test counted 1/60 s frames, so it depended on how fast
+  the machine was. `FrameTime.UnscaledDelta` and `FrameTime.UnscaledNow` give Unity's unscaled clock on a phone and exact
+  1/rate frames while a capture frame rate is set. Everything that must not slow down with the game reads them.
+- **`Time.timeScale` is still never touched.** A freeze or slow motion is the gameplay clock's multiplier, so the blade,
+  the trail, the blast and the HUD carry on at real speed.
+- **`RunSeconds` is gameplay time.** Freezes, slow motion and the fade don't count, so a run's length is how long you played.
+
+### Slow motion
+
+- **`SlowMoState` is pure and the strongest request wins.** A lower scale replaces the active one and eases from where the
+  multiplier is now. A weaker one is refused. An equal one only makes the end later if that is longer. **Durations never add**,
+  as asked: two 1-second requests are one second, not two. An infinite duration holds until cleared (used for the freeze on
+  game over). Eases are shrunk to fit short durations. It uses smoothstep.
+- **`GameplayClock.DeltaTime` multiplies by it** and `ResetEffects()` clears slow motion, hit-stop and the scale in one call.
+
+### Freshness
+
+- **Size comes from the fruit's radius, not a new field.** Under 0.45 is small (lime, kiwi, plum), 0.6 and up is large
+  (watermelon), the rest medium. No asset had to change. Both limits are in `SurvivalRules`. A miss that doesn't say its radius
+  counts as medium.
+- **A chain is one swipe, each cut within 0.6 s of the last.** The third cut gives back 3 x 4 at once and each later cut 4, so
+  a chain of three isn't worth less than its parts. Bombs break a chain. Halves publish nothing, so they never count.
+- **`Emptied` fires exactly once.** After it the system ignores everything until `Reset`.
+- **The bomb goes through the run controller, not the presenter.** The controller must know whether the bomb emptied the meter
+  to choose between a survivable blast and a fatal one, so it calls `ApplyBomb()` and reads the answer, and nothing else listens
+  to `BombHit` for Freshness.
+- **Only counts while the run is Running.** After it ends, in the fade, or with no run, a miss costs nothing and leaves no puddle.
+- **Low (< 25, not "25 or less"):** the bar swells 7% on a sine at 2.5 Hz, the number stays on screen and the music is asked to
+  darken (`IAudioService.MusicDarkness`, eased at 2.5 a second). The warning is size and movement, not only colour.
+- **`IAudioService` got `MusicDarkness` and `PlaySfx(string)`.** Both are hooks. The null service stores them; real audio is
+  a later day.
+- **The HUD number is set from a char array,** not `SetText` with a format, and only while its label is active. TextMeshPro
+  still makes about two small allocations each time the text changes (see Known bugs). That is once per Freshness change, not
+  per frame.
+
+### Bomb
+
+- **A seed pod, not a bomb.** A spiky body with pale tips, a pulsing yellow core and a fuse. The core is its own sprite that
+  never turns with the pod, so the glow is always facing the player. It pulses on real time, so it keeps going through a freeze.
+- **Readable without colour.** Silhouette (spikes), a core much brighter than the body, and the pulse. An EditMode test asks for
+  3:1 contrast between the glow and the body and between the tips and the body, and a screenshot in greyscale is saved.
+- **A bomb is a `Launchable`, not a `Fruit`.** `Launchable.TryCut` lets the detector cut either without knowing which. A bomb is
+  a data row with `FruitBehaviour.Bomb` but lives in its own pool and is kept out of the fruit catalog (the catalog refuses it),
+  so the fruit weights are unchanged.
+- **A bomb that falls away is silent.** It costs nothing, counts for nothing and leaves nothing.
+- **`BombArmed` / `BombDisarmed` are the hook for a ticking loop,** exactly one of each per bomb: launched, then cut, missed or cleared.
+- **Spawn rules are pure.** Never before 5 s, never two in one burst before 30 s, then 8% a launch. Run time comes from the
+  run controller. Bombs get their own seeded random so the fruit sequence for a seed does not change. Bombs are launched through
+  the same solver as fruit, so they obey the same screen rules.
+
+### The blast and the game over
+
+- **A pure state machine on unscaled time:** Freeze 0.25 s, Recover 0.4 s, then done. A fatal bomb goes Freeze then Fade 0.8 s.
+  Empty Freshness from a miss goes straight to the Fade. It cannot be interrupted: `Begin` is refused unless idle, and the
+  blade is stunned for the whole thing.
+- **The stun counts from the blast.** The 0.25 s freeze is part of the 0.6 s, so the player gets 0.35 s of play with a dead
+  blade. A game over that is asked for during a survivable blast waits for it.
+- **The freeze is the clock at scale 0.** The blade moves and the trail draws at real speed but the detector throws away what
+  the blade does. By default (`freezeOnGameOver`) flying objects hang still under the sepia; turned off, they finish their arc.
+- **The sepia is a tinted overlay, not a true grade.** It is a full-screen image that fades to 75%. A real desaturation would be
+  a URP volume and can replace it on a polish day.
+- **Camera shake is an offset on the camera,** so the camera's own position is kept. `CameraBounds` only refreshes on a screen
+  change, so a shake does not move the play area.
+
+### The run
+
+- **`RunController` owns the run and a restart never loads the scene.** `ResetRun` puts everything back in one fixed order
+  (stop the spawner, cancel the blast, release every pool, clear the detector and the stun, reset the clock effects, refill
+  Freshness, zero the counts). Every object spawned during play comes from a pool, so `PoolRegistry.ReleaseAll` is enough.
+- **The `GameManager` is optional,** so a test can load only the Game scene. When it exists the controller moves it Menu or
+  GameOver to Playing, and Playing to GameOver, only when legal.
+- **A temporary auto-start** stands in for a Play button until the menus: at once with no manager, else 0.75 s after the Menu appears
+  so `BootTests` still see the Menu. The spawner's own `startOnLoad` is switched off by setup.
+- **`RunResult`:** mode, score (a placeholder 0), duration, fruit sliced, fruit missed, bombs hit, and the cause (Bomb,
+  FreshnessEmpty or Quit). A bomb that took the last Freshness is a Bomb.
+
+### Tests
+
+- **Existing scene tests start quiet.** The scene now starts a run by itself and a run ends when fruit are missed, which freezes
+  the game, so each older test's SetUp calls `QuietScene.Apply()`: cancel the auto-start and reset the run.
+- **`GameSceneDriver`** loads the Game scene with a fake touchscreen and puts fruit and bombs where a test wants them.
