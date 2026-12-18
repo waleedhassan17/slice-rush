@@ -48,6 +48,21 @@ namespace SliceRush.Gameplay
             }
         }
 
+        /// <summary>How many pooled objects exist across all pools, in use or not. Growing run after run means a leak.</summary>
+        public int TotalObjects
+        {
+            get
+            {
+                int total = 0;
+                for (int i = 0; i < _all.Count; i++)
+                {
+                    total += _all[i].TotalCount;
+                }
+
+                return total;
+            }
+        }
+
         /// <summary>
         /// Gets the pool for a prefab, making and prewarming it on the first call. Keep the result: this is
         /// meant for start-up, not for every frame.
