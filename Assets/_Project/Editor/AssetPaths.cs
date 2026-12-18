@@ -48,5 +48,14 @@ namespace SliceRush.EditorTools
         public const string RingSprite = SurvivalArtFolder + "/ShockwaveRing.png";
         public const string MissPuddlePrefab = Root + "Prefabs/MissPuddle.prefab";
         public const string ExplosionBurstPrefab = Root + "Prefabs/ExplosionBurst.prefab";
+        public const string UiArtFolder = Root + "Art/UI";
+        public const string LeafSprite = UiArtFolder + "/FreshnessLeaf.png";
+        public const string BadgeSprite = UiArtFolder + "/NewBestBadge.png";
+        public const string PanelSprite = UiArtFolder + "/RoundedPanel.png";
+        public const string UiPrefabFolder = Root + "Prefabs/UI";
+        public const string MainMenuPrefab = UiPrefabFolder + "/MainMenu.prefab";
+        public const string HudPrefab = UiPrefabFolder + "/Hud.prefab";
+        public const string GameOverPrefab = UiPrefabFolder + "/GameOver.prefab";
+        public const string DebugOverlayPrefab = UiPrefabFolder + "/DebugOverlay.prefab";
     }
 }

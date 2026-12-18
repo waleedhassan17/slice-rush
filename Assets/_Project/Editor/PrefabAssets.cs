@@ -11,12 +11,15 @@ namespace SliceRush.EditorTools
         /// <summary>Builds or updates a prefab. Whatever was added to an existing prefab by hand is kept.</summary>
         /// <param name="path">The prefab's asset path.</param>
         /// <param name="configure">Gets the root, and whether the prefab existed before.</param>
-        public static void Build(string path, Action<GameObject, bool> configure)
+        /// <param name="ui">True if the root is a user interface object, so it is made with a RectTransform.</param>
+        public static void Build(string path, Action<GameObject, bool> configure, bool ui = false)
         {
             bool exists = File.Exists(path);
             GameObject root = exists
                 ? PrefabUtility.LoadPrefabContents(path)
-                : new GameObject(Path.GetFileNameWithoutExtension(path));
+                : ui
+                    ? new GameObject(Path.GetFileNameWithoutExtension(path), typeof(RectTransform))
+                    : new GameObject(Path.GetFileNameWithoutExtension(path));
             try
             {
                 configure(root, exists);
