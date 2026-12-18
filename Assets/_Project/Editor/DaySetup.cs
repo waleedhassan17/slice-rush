@@ -147,5 +147,38 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 5 complete.");
         }
+
+        /// <summary>
+        /// Makes Survival mode: the rules, the seed-pod bomb, the puddle and explosion prefabs and their pools, and in the
+        /// Game scene the run controller, the Freshness meter and its HUD, the blast, the shockwave ring, the camera shake,
+        /// the sepia overlay and the lane that lets the blade cut bombs.
+        /// </summary>
+        [MenuItem(MenuRoot + "Day 6", priority = 6)]
+        public static void RunDay6()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            SurvivalBuilder.CreateAssets();
+            FruitData bomb = BombBuilder.CreateAssets();
+            BombBuilder.BuildPrefab();
+            AssetDatabase.SaveAssets();
+
+            var problems = new System.Collections.Generic.List<string>();
+            bomb.CollectProblems(problems, "The bomb");
+            if (problems.Count > 0)
+            {
+                throw new System.InvalidOperationException("The bomb data is not valid after setup: " + string.Join("; ", problems));
+            }
+
+            SurvivalBuilder.EnsurePoolEntries();
+            AssetDatabase.SaveAssets();
+            SurvivalBuilder.BuildInGameScene();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 6 complete.");
+        }
     }
 }
