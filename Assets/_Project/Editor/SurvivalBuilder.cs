@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using SliceRush.Data;
 using SliceRush.Gameplay;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,8 +13,8 @@ namespace SliceRush.EditorTools
     /// <summary>
     /// Makes what Survival mode needs apart from the bomb: the rules asset, the puddle and ring pictures, the puddle and
     /// explosion prefabs, and in the Game scene the run controller, the Freshness meter and its HUD, the blast, the
-    /// shockwave ring, the camera shake, the sepia overlay and the lane that lets the blade cut bombs. Safe to run
-    /// again: it keeps values that were changed by hand.
+    /// shockwave ring, the camera shake, the sepia overlay and the lane that lets the blade cut bombs. The Freshness
+    /// meter on the HUD is made by Day 7's <c>UiBuilder</c>. Safe to run again: it keeps values that were changed by hand.
     /// </summary>
     internal static class SurvivalBuilder
     {
@@ -39,11 +38,6 @@ namespace SliceRush.EditorTools
         private const string SurvivalName = "Survival";
         private const string RingName = "ShockwaveRing";
         private const string HudName = "HUD";
-
-        // The meter at the top of the screen, in the units of a 1920 by 1080 canvas.
-        private static readonly Vector2 BarSize = new Vector2(560f, 40f);
-        private const float BarTopMargin = 36f;
-        private const float BarPadding = 4f;
 
         /// <summary>Makes the rules asset, the pictures and the two prefabs, unless they exist.</summary>
         public static void CreateAssets()
@@ -130,10 +124,6 @@ namespace SliceRush.EditorTools
 
             AssetFactory.SetReference(freshness, "_rules", rules);
             AssetFactory.SetReference(freshness, "_run", run);
-            AssetFactory.SetReference(freshness, "_bar", hud.Bar);
-            AssetFactory.SetReference(freshness, "_fill", hud.Fill);
-            AssetFactory.SetReference(freshness, "_fillImage", hud.FillImage);
-            AssetFactory.SetReference(freshness, "_label", hud.Label);
 
             AssetFactory.SetReference(blast, "_rules", rules);
             AssetFactory.SetReference(blast, "_clock", clock);
@@ -310,7 +300,7 @@ namespace SliceRush.EditorTools
             return ring;
         }
 
-        // The HUD: a canvas with the Freshness bar at the top middle and, above everything, the sepia overlay.
+        // The HUD canvas, and above everything the sepia overlay. Day 7 puts the panels and the Freshness leaf in it.
         private static Hud BuildHud(Transform uiRoot)
         {
             Transform hudTransform = FindOrCreateUi(uiRoot, HudName);
@@ -323,41 +313,8 @@ namespace SliceRush.EditorTools
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            RectTransform bar = (RectTransform)FindOrCreateUi(hudTransform, "FreshnessBar");
-            bar.anchorMin = new Vector2(0.5f, 1f);
-            bar.anchorMax = new Vector2(0.5f, 1f);
-            bar.pivot = new Vector2(0.5f, 1f);
-            bar.anchoredPosition = new Vector2(0f, -BarTopMargin);
-            bar.sizeDelta = BarSize;
-
-            RectTransform back = (RectTransform)FindOrCreateUi(bar, "Back");
-            Stretch(back, 0f);
-            Image backImage = back.gameObject.GetOrAdd<Image>();
-            backImage.color = new Color(0f, 0f, 0f, 0.55f);
-            backImage.raycastTarget = false;
-
-            RectTransform area = (RectTransform)FindOrCreateUi(bar, "FillArea");
-            Stretch(area, BarPadding);
-
-            RectTransform fill = (RectTransform)FindOrCreateUi(area, "Fill");
-            Stretch(fill, 0f);
-            Image fillImage = fill.gameObject.GetOrAdd<Image>();
-            fillImage.color = new Color(0.55f, 0.82f, 0.3f, 1f);
-            fillImage.raycastTarget = false;
-
-            TMP_Text label = BuildText((RectTransform)FindOrCreateUi(bar, "Label"), "100", 30f, TextAlignmentOptions.Center, Color.white);
-            Stretch((RectTransform)label.transform, 0f);
-
-            RectTransform caption = (RectTransform)FindOrCreateUi(bar, "Caption");
-            caption.anchorMin = new Vector2(0f, 0f);
-            caption.anchorMax = new Vector2(1f, 0f);
-            caption.pivot = new Vector2(0.5f, 1f);
-            caption.anchoredPosition = new Vector2(0f, -2f);
-            caption.sizeDelta = new Vector2(0f, 26f);
-            BuildText(caption, "FRESHNESS", 20f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.8f));
-
             RectTransform sepiaTransform = (RectTransform)FindOrCreateUi(hudTransform, "Sepia");
-            Stretch(sepiaTransform, 0f);
+            UiFactory.Stretch(sepiaTransform);
             Image sepiaImage = sepiaTransform.gameObject.GetOrAdd<Image>();
             sepiaImage.color = new Color(0.45f, 0.3f, 0.16f, 0f);
             sepiaImage.raycastTarget = false;
@@ -368,28 +325,7 @@ namespace SliceRush.EditorTools
             // The overlay is drawn last, so it covers the meter too.
             sepiaTransform.SetAsLastSibling();
 
-            return new Hud(bar, fill, fillImage, label, sepia);
-        }
-
-        private static TMP_Text BuildText(RectTransform target, string text, float size, TextAlignmentOptions alignment, Color color)
-        {
-            TextMeshProUGUI label = target.gameObject.GetOrAdd<TextMeshProUGUI>();
-            label.text = text;
-            label.fontSize = size;
-            label.alignment = alignment;
-            label.color = color;
-            label.raycastTarget = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            return label;
-        }
-
-        private static void Stretch(RectTransform target, float padding)
-        {
-            target.anchorMin = Vector2.zero;
-            target.anchorMax = Vector2.one;
-            target.pivot = new Vector2(0.5f, 0.5f);
-            target.offsetMin = new Vector2(padding, padding);
-            target.offsetMax = new Vector2(-padding, -padding);
+            return new Hud(sepia);
         }
 
         // A child with a RectTransform, found by name or made.
@@ -423,25 +359,13 @@ namespace SliceRush.EditorTools
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        // The HUD parts the Freshness presenter and the blast need.
+        // The HUD part the blast needs. The Freshness meter is the leaf of Day 7's HUD.
         private readonly struct Hud
         {
-            public Hud(RectTransform bar, RectTransform fill, Image fillImage, TMP_Text label, SepiaFade sepia)
+            public Hud(SepiaFade sepia)
             {
-                Bar = bar;
-                Fill = fill;
-                FillImage = fillImage;
-                Label = label;
                 Sepia = sepia;
             }
-
-            public RectTransform Bar { get; }
-
-            public RectTransform Fill { get; }
-
-            public Image FillImage { get; }
-
-            public TMP_Text Label { get; }
 
             public SepiaFade Sepia { get; }
         }
