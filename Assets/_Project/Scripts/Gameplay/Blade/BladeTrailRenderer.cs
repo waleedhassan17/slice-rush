@@ -23,9 +23,13 @@ namespace SliceRush.Gameplay
 
         [SerializeField] private Blade _blade;
 
+        [Tooltip("While this says the blade is stunned, the trail is drawn grey. Optional.")]
+        [SerializeField] private BladeStun _stun;
+
         private readonly BladeRibbon _ribbon = new BladeRibbon();
         private MeshRenderer _renderer;
         private Mesh _mesh;
+        private Gradient _stunnedColor;
 
         private void Awake()
         {
@@ -42,7 +46,11 @@ namespace SliceRush.Gameplay
             GetComponent<MeshFilter>().sharedMesh = _mesh;
             _renderer = GetComponent<MeshRenderer>();
             _renderer.enabled = false;
+            _stunnedColor = MakeStunnedGradient();
         }
+
+        /// <summary>True while the trail is drawn in the stunned grey.</summary>
+        public bool IsGrey { get; private set; }
 
         private void OnDisable()
         {
@@ -57,8 +65,10 @@ namespace SliceRush.Gameplay
         private void LateUpdate()
         {
             BladeSettings settings = _blade.Settings;
+            IsGrey = _stun != null && _stun.IsStunned;
             _ribbon.Build(
-                _blade.Points, _blade.Now, settings.TrailLifetime, settings.MaxWidth, settings.MinWidth, settings.Color);
+                _blade.Points, _blade.Now, settings.TrailLifetime, settings.MaxWidth, settings.MinWidth,
+                IsGrey ? _stunnedColor : settings.Color);
 
             bool isVisible = _ribbon.IndexCount > 0;
             _renderer.enabled = isVisible;
@@ -66,6 +76,24 @@ namespace SliceRush.Gameplay
             {
                 Upload();
             }
+        }
+
+        // Dull and half see-through: it reads as dead without relying on hue.
+        private static Gradient MakeStunnedGradient()
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(0.62f, 0.62f, 0.62f), 0f),
+                    new GradientColorKey(new Color(0.38f, 0.38f, 0.38f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.75f, 0f),
+                    new GradientAlphaKey(0.75f, 1f)
+                });
+            return gradient;
         }
 
         private void Upload()

@@ -11,7 +11,9 @@ namespace SliceRush.Gameplay
     /// Finds out which fruit the blade cut. Every frame it takes the blade's segments and tests each against every
     /// fruit in play as a segment against a circle, with no physics engine. A fruit counts as cut when the blade goes in
     /// and comes out, or when the swipe ends inside it after going in, so a tap never cuts. A fruit that has been
-    /// cut can't be cut again, and halves can't be cut at all.
+    /// cut can't be cut again, and halves can't be cut at all. Anything that can be cut is cut through
+    /// <see cref="Launchable.TryCut"/>, so a bomb goes off where a fruit would fall apart. While the blade is
+    /// stunned it cuts nothing.
     /// </summary>
     /// <remarks>
     /// The detector runs after the fruit has moved for the frame. It knows where each fruit was at the start and
@@ -37,6 +39,9 @@ namespace SliceRush.Gameplay
         [SerializeField] private SliceSettings _settings;
         [SerializeField] private FruitHalf _halfPrefab;
 
+        [Tooltip("While this says the blade is stunned, nothing is cut. Optional.")]
+        [SerializeField] private BladeStun _stun;
+
         [Tooltip("The spawners whose fruit can be cut. Each must be a component that implements ISpawner.")]
         [SerializeField] private Component[] _spawners = Array.Empty<Component>();
 
@@ -50,7 +55,7 @@ namespace SliceRush.Gameplay
         private ObjectPool<FruitHalf> _halves;
         private SliceKit _kit;
 
-        /// <summary>How many fruit have been cut since the scene loaded.</summary>
+        /// <summary>How many fruit have been cut since the scene loaded. Bombs are not counted.</summary>
         public int SliceCount { get; private set; }
 
         /// <summary>The pool the halves come from, for checking how it is doing.</summary>
@@ -72,6 +77,17 @@ namespace SliceRush.Gameplay
         public void RemoveSource(ISpawner source)
         {
             _sources.Remove(source);
+        }
+
+        /// <summary>
+        /// Forgets what the blade did, and every cut that was in progress. A run that is reset calls it so nothing from
+        /// the last run can finish a cut in the next.
+        /// </summary>
+        public void ClearState()
+        {
+            _recordCount = 0;
+            _contactCount = 0;
+            _hasPreviousNow = false;
         }
 
         /// <summary>Replaces the random numbers that decide the halves' spin, so a test can repeat a run.</summary>
@@ -129,6 +145,11 @@ namespace SliceRush.Gameplay
         // The segments are only valid during this call, so they are copied.
         private void OnSegments(BladeSegments segments)
         {
+            if (IsStunned)
+            {
+                return;
+            }
+
             for (int i = 0; i < segments.Count; i++)
             {
                 AddRecord(new Record(segments[i]));
@@ -137,14 +158,26 @@ namespace SliceRush.Gameplay
 
         private void OnEnded(BladeEnded ended)
         {
+            if (IsStunned)
+            {
+                return;
+            }
+
             AddRecord(new Record(ended.SwipeId));
         }
 
         private void Update()
         {
             double now = _blade.Now;
-            double start = _hasPreviousNow ? _previousNow : now - Time.unscaledDeltaTime;
+            double start = _hasPreviousNow ? _previousNow : now - FrameTime.UnscaledDelta;
             double span = now - start;
+
+            if (IsStunned)
+            {
+                // Whatever the blade did before the stun, and any cut it had begun, doesn't count.
+                _recordCount = 0;
+                _contactCount = 0;
+            }
 
             if (_recordCount > 0)
             {
@@ -155,9 +188,15 @@ namespace SliceRush.Gameplay
                     // Backwards, because a cut fruit goes back to its pool and the pool moves its last one into the gap.
                     for (int i = active.Count - 1; i >= 0; i--)
                     {
-                        if (i < active.Count && active[i] is Fruit fruit && fruit.CanBeSliced)
+                        if (IsStunned)
                         {
-                            Test(fruit, start, span);
+                            // A bomb cut earlier in this very frame stunned the blade: nothing else is cut.
+                            break;
+                        }
+
+                        if (i < active.Count && active[i].CanBeSliced)
+                        {
+                            Test(active[i], start, span);
                         }
                     }
                 }
@@ -170,11 +209,16 @@ namespace SliceRush.Gameplay
         }
 
         // Runs one fruit through everything the blade did this frame, in the order it happened.
-        private void Test(Fruit fruit, double windowStart, double windowSpan)
+        private void Test(Launchable fruit, double windowStart, double windowSpan)
         {
             int contact = FindContact(fruit);
             for (int r = 0; r < _recordCount; r++)
             {
+                if (IsStunned)
+                {
+                    return;
+                }
+
                 Record record = _records[r];
                 if (record.IsSwipeEnd)
                 {
@@ -252,27 +296,30 @@ namespace SliceRush.Gameplay
             }
         }
 
-        private void Cut(Fruit fruit, int contact, in SliceResult result)
+        private void Cut(Launchable fruit, int contact, in SliceResult result)
         {
             if (contact >= 0)
             {
                 RemoveContact(contact);
             }
 
-            if (fruit.Slice(result, _kit))
+            bool isFruit = fruit is Fruit;
+            if (fruit.TryCut(result, _kit) && isFruit)
             {
                 SliceCount++;
             }
         }
 
+        private bool IsStunned => _stun != null && _stun.IsStunned;
+
         // Where the fruit was at a moment of the frame, on the blade's clock.
-        private static Vector2 FruitAt(Fruit fruit, double time, double windowStart, double windowSpan)
+        private static Vector2 FruitAt(Launchable fruit, double time, double windowStart, double windowSpan)
         {
             float u = windowSpan > 0d ? Mathf.Clamp01((float)((time - windowStart) / windowSpan)) : 1f;
             return Vector2.Lerp(fruit.PreviousPosition, fruit.Position, u);
         }
 
-        private int FindContact(Fruit fruit)
+        private int FindContact(Launchable fruit)
         {
             for (int i = 0; i < _contactCount; i++)
             {
@@ -285,7 +332,7 @@ namespace SliceRush.Gameplay
             return -1;
         }
 
-        private int AddContact(Fruit fruit, int swipeId, Vector2 entry)
+        private int AddContact(Launchable fruit, int swipeId, Vector2 entry)
         {
             if (_contactCount == _contacts.Length)
             {
@@ -314,7 +361,7 @@ namespace SliceRush.Gameplay
         {
             for (int i = _contactCount - 1; i >= 0; i--)
             {
-                Fruit fruit = _contacts[i].Fruit;
+                Launchable fruit = _contacts[i].Fruit;
                 if (fruit == null || !fruit.CanBeSliced || fruit.SpawnId != _contacts[i].SpawnId)
                 {
                     RemoveContact(i);
@@ -359,7 +406,7 @@ namespace SliceRush.Gameplay
         // A swipe that has gone into a fruit and not come out yet.
         private struct Contact
         {
-            public Fruit Fruit;
+            public Launchable Fruit;
             public int SpawnId;
             public int SwipeId;
             public Vector2 Entry;

@@ -52,10 +52,10 @@ namespace SliceRush.Gameplay
         private void Update()
         {
             int samples = _input.Samples.Count;
-            if (samples >= _peakSamples || Time.unscaledTime - _peakTime > PeakWindow)
+            if (samples >= _peakSamples || FrameTime.UnscaledNow - _peakTime > PeakWindow)
             {
                 _peakSamples = samples;
-                _peakTime = Time.unscaledTime;
+                _peakTime = FrameTime.UnscaledNow;
             }
         }
 
