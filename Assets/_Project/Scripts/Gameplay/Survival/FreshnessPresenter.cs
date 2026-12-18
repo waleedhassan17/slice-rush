@@ -1,20 +1,19 @@
 using SliceRush.Core;
 using SliceRush.Data;
 using SliceRush.Services;
-using TMPro;
+using SliceRush.UI;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace SliceRush.Gameplay
 {
     /// <summary>
     /// Connects the Freshness rules to the game: it owns the <see cref="FreshnessSystem"/>, feeds it what happens
-    /// (fruit missed, fruit cut, a bomb) and shows the result on the HUD meter. While the run is going it listens to
+    /// (fruit missed, fruit cut, a bomb) and hands the result to the HUD's <see cref="LeafMeter"/>, which draws it. While the run is going it listens to
     /// <see cref="FruitMissed"/> and <see cref="FruitSliced"/> on the event bus; at any other time it ignores them, so
     /// nothing counts after a run ends. It publishes <see cref="FreshnessChanged"/> and <see cref="FreshnessEmpty"/>.
     /// <para>
     /// Below the low threshold the meter pulses and the music darkens. The pulse is a change of size and the number
-    /// stays on screen, so the warning doesn't depend on seeing colour.
+    /// stays on screen, so the warning doesn't depend on seeing colour. Drawing is the meter's job, not this class's.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -23,37 +22,18 @@ namespace SliceRush.Gameplay
         // How fast the music darkens and brightens again, in darkness units a second.
         private const float DarknessRate = 2.5f;
 
-        // The meter swells by this much of its size at the top of a pulse.
-        private const float PulseSwell = 0.07f;
-
         [SerializeField] private SurvivalRules _rules;
 
         [Tooltip("Only counts while this run is going. Optional: without it the presenter always counts.")]
         [SerializeField] private RunController _run;
 
-        [Header("HUD")]
-        [Tooltip("The whole meter. It swells while Freshness is low.")]
-        [SerializeField] private RectTransform _bar;
-
-        [Tooltip("The bar that fills. Its width is Freshness: it is stretched by its right anchor.")]
-        [SerializeField] private RectTransform _fill;
-
-        [SerializeField] private Image _fillImage;
-
-        [Tooltip("The number shown on the meter.")]
-        [SerializeField] private TMP_Text _label;
-
-        [SerializeField] private Color _freshColor = new Color(0.55f, 0.82f, 0.3f, 1f);
-        [SerializeField] private Color _lowColor = new Color(1f, 0.42f, 0.2f, 1f);
-
-        // The number as characters, three is enough for 0 to 100.
-        private readonly char[] _digits = new char[3];
+        [Tooltip("Draws the meter on the HUD. Optional: without it Freshness still works, it just isn't shown.")]
+        [SerializeField] private LeafMeter _meter;
 
         private FreshnessSystem _system;
         private FreshnessReason _lastReason;
         private int _shownNumber = -1;
         private float _darkness;
-        private bool _pulsing;
 
         /// <summary>The rules' state. Null before the scene has loaded.</summary>
         public FreshnessSystem Meter => _system;
@@ -68,13 +48,13 @@ namespace SliceRush.Gameplay
         public int DisplayedNumber => _shownNumber;
 
         /// <summary>The scale the meter has now, 1 at rest and larger at the top of a pulse.</summary>
-        public float BarScale => _bar != null ? _bar.localScale.x : 1f;
+        public float BarScale => _meter != null ? _meter.Scale : 1f;
 
         /// <summary>How dark the music is asked to be, from 0 to 1.</summary>
         public float MusicDarkness => _darkness;
 
         /// <summary>How much of the meter is filled, from 0 to 1, as drawn.</summary>
-        public float FillFraction => _fill != null ? _fill.anchorMax.x : 0f;
+        public float FillFraction => _meter != null ? _meter.FillFraction : 0f;
 
         private bool IsCounting => _run == null || _run.State == RunState.Running;
 
@@ -103,10 +83,9 @@ namespace SliceRush.Gameplay
             }
 
             _system.Reset();
-            _pulsing = false;
-            if (_bar != null)
+            if (_meter != null)
             {
-                _bar.localScale = Vector3.one;
+                _meter.StopPulse();
             }
 
             SetDarkness(0f);
@@ -152,7 +131,11 @@ namespace SliceRush.Gameplay
         private void Update()
         {
             bool low = _system.IsLow;
-            AnimatePulse(low);
+            if (_meter != null)
+            {
+                _meter.Pulse(low, _rules.LowPulseHertz, FrameTime.UnscaledNow);
+            }
+
             float target = low ? 1f : 0f;
             if (!Mathf.Approximately(_darkness, target))
             {
@@ -203,63 +186,11 @@ namespace SliceRush.Gameplay
                 return;
             }
 
-            float fraction = _system.Fraction;
-            if (_fill != null)
-            {
-                _fill.anchorMax = new Vector2(fraction, 1f);
-            }
-
-            if (_fillImage != null)
-            {
-                _fillImage.color = _system.IsLow || _system.IsEmpty ? _lowColor : _freshColor;
-            }
-
             // Rounded up, so a sliver of Freshness never reads as 0 while the run goes on.
-            int number = Mathf.CeilToInt(_system.Value);
-            if (number != _shownNumber)
+            _shownNumber = Mathf.CeilToInt(_system.Value);
+            if (_meter != null)
             {
-                _shownNumber = number;
-                // A hidden label isn't worth updating: TextMeshPro makes a little garbage on every change of text.
-                if (_label != null && _label.isActiveAndEnabled)
-                {
-                    ShowNumber(number);
-                }
-            }
-        }
-
-        // TextMeshPro's SetText with a format allocates every time it is called. Setting the characters from an array
-        // made once does not.
-        private void ShowNumber(int number)
-        {
-            int clamped = Mathf.Clamp(number, 0, 999);
-            int length = clamped >= 100 ? 3 : clamped >= 10 ? 2 : 1;
-            for (int i = length - 1; i >= 0; i--)
-            {
-                _digits[i] = (char)('0' + (clamped % 10));
-                clamped /= 10;
-            }
-
-            _label.SetCharArray(_digits, 0, length);
-        }
-
-        private void AnimatePulse(bool low)
-        {
-            if (_bar == null)
-            {
-                return;
-            }
-
-            if (low)
-            {
-                _pulsing = true;
-                float wave = 0.5f + (0.5f * Mathf.Sin(FrameTime.UnscaledNow * _rules.LowPulseHertz * Mathf.PI * 2f));
-                float scale = 1f + (PulseSwell * wave);
-                _bar.localScale = new Vector3(scale, scale, 1f);
-            }
-            else if (_pulsing)
-            {
-                _pulsing = false;
-                _bar.localScale = Vector3.one;
+                _meter.Show(_system.Fraction, _shownNumber);
             }
         }
 
