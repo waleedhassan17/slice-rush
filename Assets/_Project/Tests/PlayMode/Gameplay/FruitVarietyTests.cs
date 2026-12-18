@@ -56,6 +56,7 @@ namespace SliceRush.Tests.PlayMode
             _splatters = Object.FindAnyObjectByType<SplatterSystem>();
             _settings = _detector.Kit.Settings;
 
+            QuietScene.Apply();
             _spawner.StopSpawning();
             _spawner.ClearAll();
             _source = new FakePointerSource { Now = 1d };

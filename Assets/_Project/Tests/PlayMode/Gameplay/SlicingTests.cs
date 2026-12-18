@@ -61,7 +61,8 @@ namespace SliceRush.Tests.PlayMode
             _settings = _detector.Kit.Settings;
             _hitStopWasOn = _settings.HitStopEnabled;
 
-            // The scene launches fruit by itself. Each test starts from a quiet, empty scene and a fake touchscreen.
+            // The scene starts a run by itself. Each test starts from a quiet, empty scene with no run, and a fake touchscreen.
+            QuietScene.Apply();
             _spawner.StopSpawning();
             _spawner.ClearAll();
             _source = new FakePointerSource { Now = 1d };

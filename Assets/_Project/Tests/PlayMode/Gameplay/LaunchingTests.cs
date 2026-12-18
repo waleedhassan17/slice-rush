@@ -42,7 +42,8 @@ namespace SliceRush.Tests.PlayMode
             _registry = Object.FindAnyObjectByType<PoolRegistry>();
             _bounds = Object.FindAnyObjectByType<CameraBounds>();
 
-            // The scene starts spawning by itself. Each test starts from a quiet, empty scene.
+            // The scene starts a run by itself. Each test starts from a quiet, empty scene with no run going.
+            QuietScene.Apply();
             _spawner.StopSpawning();
             _spawner.ClearAll();
             _launched.Clear();

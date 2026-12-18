@@ -32,6 +32,7 @@ namespace SliceRush.Tests.PlayMode
             yield return null;
 
             // The scene launches fruit by itself, and a swipe would cut them. These tests are about the blade alone.
+            QuietScene.Apply();
             var spawner = Object.FindAnyObjectByType<TemporarySpawner>();
             spawner.StopSpawning();
             spawner.ClearAll();
