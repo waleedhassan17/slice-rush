@@ -237,3 +237,77 @@
 - Scoring and combos can use `FruitSliced`, which now carries the fruit's id, so each kind can score its own
   `basePoints`. `FruitBehaviour` is ready for bombs and power-ups, which will be new rows of data.
 - A fruit's `sliceSoundKey` is set but not used until the audio day.
+
+## Day 6: bombs and the Freshness meter (2026-12-18)
+
+### Done
+- **Freshness meter** instead of strikes (no X marks): 0 to 100, starts at 100. A missed fruit drains it by size (small 12,
+  medium 18, large 25; the size comes from the fruit's radius, so no data changed), every fruit of a slice chain of 3 or more gives
+  back 4 (the third pays 3 x 4 at once), a bomb takes 45, halves never count. `FreshnessSystem` is pure C#. `FreshnessChanged`
+  and `FreshnessEmpty` go on the event bus, and `FreshnessEmpty` fires exactly once. The HUD shows a bar and a number. Below 25 the
+  bar swells and shrinks, and the music is asked to darken through `IAudioService.MusicDarkness` (a hook: there is no music yet).
+- **Miss feedback:** a squelch hook (`PlaySfx("sfx_squelch")`) and a bruise-coloured puddle that rises from the bottom edge where
+  the fruit fell and fades over 1 s. At most 8. Pooled.
+- **Bomb:** an original seed pod: a spiky body with pale tips, a yellow core that pulses and never turns with the pod, and a fuse with
+  sparks. It is a `Launchable` with its own pool, made from a `FruitData` with behaviour Bomb. `BombArmed` / `BombDisarmed` are the
+  ticking-loop hook. A bomb that falls away costs nothing.
+- **BombBlast:** 0.25 s freeze, shockwave ring, camera shake, explosion particles, Freshness -45, and the blade **stunned for 0.6 s**
+  (grey trail, cuts nothing). If the bomb empties Freshness, or Freshness runs out any other way, the game over plays instead:
+  a 0.8 s fade to a sepia tint, then the run ends. Neither can be interrupted by input, and the tests swipe through both.
+- **Spawn rules** from `SurvivalRules`: no bomb in the first 5 s, never two in one burst in the first 30 s, 8% a launch after that.
+- **Game over / RunController:** `StartRun`, `ResetRun`, `EndRun(cause)`. `ResetRun` returns every pooled object, clears stains and
+  puddles, resets Freshness, the clock, the stun, the shake, the ring and the sepia, and **never reloads the scene**. `RunEnded`
+  carries a `RunResult` (mode, score placeholder 0, duration, fruit sliced, fruit missed, bombs hit, and the cause: Bomb,
+  FreshnessEmpty or Quit). Spawning stops; flying objects freeze under the sepia (or finish their arc if `freezeOnGameOver` is off).
+- **`GameplayClock.SlowMo(scale, duration, easeIn, easeOut)`:** the strongest request wins and durations never add (`SlowMoState`).
+- **`ORIGINALITY.md`** is now the table of core designs, starting with the Freshness meter, the bomb stun and the bruise puddle, with
+  the earlier days below. Every later day adds rows.
+- **Setup:** **Slice Rush > Setup > Day 6**. Run twice, the 556 scene, prefab, asset, material, picture, meta, shader and text files
+  were identical (one hash of all of them, before the first run, after it and after the second).
+- **Greyscale check:** `Logs/bomb-colour.png` and `Logs/bomb-greyscale.png` (made by **Slice Rush > Tools > Capture Bomb Screenshot**,
+  which renders the Game scene's own camera and light). The pod reads as a dark spiky star with a bright core in the middle. These
+  are in `Logs/`, which git ignores, so they are not in the repository.
+- Tests: **379 EditMode and 132 PlayMode, all passing** (93 EditMode and 34 PlayMode are new). Required ones: Freshness drain by size,
+  refill only on chains of 3+, the 0 to 100 clamp, `FreshnessEmpty` exactly once and no events after; slow-motion stacking; a bomb at
+  full Freshness stuns the blade and the run goes on; a bomb at 30 ends the run with cause Bomb; and **StartRun, 20 s of play, ResetRun,
+  twenty times**, which finds no pooled object, stain, puddle, juice or explosion left, Freshness 100, clock scale 1, and no drift in
+  the scene's object count or the pools' sizes. The others: input during the blast and the game over changes nothing (the freeze
+  lasts 14 to 17 frames and the whole fatal sequence 62 to 66, whatever the swipes); the stun is 0.6 s; chain refills over real swipes (three in
+  a swipe gives 12, three in three swipes gives nothing); the low meter's pulse and music; a puddle's rise and fade; the cap of 8;
+  nothing counts outside a run; bombs never in the first 5 s and never in pairs before 30 s; the same seed gives the same
+  launches; the Boot scene starts the run and the game manager follows it; closed bomb mesh and 3:1 greyscale contrast.
+- **Found by the tests and fixed:** `Time.unscaledDeltaTime` is real time even under `Time.captureFramerate`, so every timed
+  sequence ran on the wall clock in tests (new `FrameTime`). Pooled objects that are missed outside a run made puddles, which
+  `LaunchingTests` caught (puddles now only appear while a run is going). The bomb's core was scaled twice.
+- **Checked on purpose:** I broke the code six ways: the chain threshold 3 to 2, `Emptied` firing twice, slow-motion durations adding,
+  the stun not blocking cuts, `ResetRun` not releasing the pools, and bombs allowed in the first 5 s. Each was caught by the tests
+  meant to catch it (9 EditMode and 6 PlayMode failures), and I restored each one.
+
+### Known bugs
+- **TextMeshPro makes about two small allocations each time the Freshness number changes** (found with the allocation meter: it
+  is the text, not the code around it; a char array instead of `SetText` didn't change it). It is once per miss, chain or bomb, never
+  per frame, and may be Editor only. The allocation test hides the label. Not checked on a phone.
+- **The bomb's pale spike tips are hard to see** in the screenshot: the pod is mostly a dark silhouette. It reads by shape and by
+  its glow, but a lighter body or a rim light would help. Needs a look by eye.
+- **The older scene tests need `QuietScene`.** The scene starts a run by itself, and a run ends when fruit are missed. A new test of
+  the Game scene that lets fruit fall must call `QuietScene.Apply()` first.
+- **`Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset`, `ProjectSettings/PackageManagerSettings.asset` and
+  `ProjectSettings/UIToolkitProjectSettings.asset`** were changed by Unity itself, not by this work. They are **not** in the Day 6 commits.
+
+### Not checked yet
+- **I have not seen the game.** Batch mode draws nothing, so the ring, the shake, the explosion, the puddles, the HUD, the sepia and
+  the grey trail have not been looked at in motion. Only the bomb has a screenshot (`Logs/`, not in git). `PLAYTEST.md` says what to look at.
+- **The sepia is a tinted overlay,** not a true colour grade. A real one would be a URP volume.
+- **There is no sound.** The squelch, the blast, the ticking and the darkening music are hooks only (`IAudioService`).
+- **Nothing has run on a phone.** Every feel number (freeze 0.25 s, stun 0.6 s, shake 0.35 for 0.45 s, drains, the 4-point refill, the
+  8% bomb chance, the puddle size) is a starting value, all in `SurvivalRules.asset`.
+- **There is no Play button yet.** A run starts by itself (at once with no game manager, 0.75 s after the Menu with one) until the menus.
+- **The score is a placeholder** (0 in `RunResult`) until scoring.
+
+### Blocked
+- Nothing.
+
+### Next
+- Scoring and combos can use `FruitSliced`, `BombHit` and `RunResult`. Rush and Calm modes can reuse `RunController`; `GameMode` already lists them.
+- Real audio: `IAudioService.PlaySfx` and `MusicDarkness`, and the `BombArmed` / `BombDisarmed` events, are ready for it.
+- Menus: a Play button should call `RunController.StartRun`, and `RunEnded` is the cue for the game-over screen.
