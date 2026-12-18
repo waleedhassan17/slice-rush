@@ -20,8 +20,11 @@ namespace SliceRush.Gameplay
     {
         /// <summary>Creates a result.</summary>
         public RunResult(
-            GameMode mode, int score, float durationSeconds, int fruitsSliced, int fruitsMissed, int bombsHit, RunEndCause cause)
+            GameMode mode, int score, float durationSeconds, int fruitsSliced, int fruitsMissed, int bombsHit, RunEndCause cause,
+            int best = 0, bool isNewBest = false)
         {
+            Best = best;
+            IsNewBest = isNewBest;
             Mode = mode;
             Score = score;
             DurationSeconds = durationSeconds;
@@ -34,8 +37,27 @@ namespace SliceRush.Gameplay
         /// <summary>The mode that was played.</summary>
         public GameMode Mode { get; }
 
-        /// <summary>The score. A placeholder, always 0, until scoring is built.</summary>
+        /// <summary>The score of the run.</summary>
         public int Score { get; }
+
+        /// <summary>The best score of the mode, this run included.</summary>
+        public int Best { get; }
+
+        /// <summary>True if this run beat the best score of its mode.</summary>
+        public bool IsNewBest { get; }
+
+        /// <summary>
+        /// The share of the fruit that were cut, from 0 to 1: cut divided by cut plus missed. 0 if no fruit was launched
+        /// that counted.
+        /// </summary>
+        public float Accuracy
+        {
+            get
+            {
+                int total = FruitsSliced + FruitsMissed;
+                return total <= 0 ? 0f : FruitsSliced / (float)total;
+            }
+        }
 
         /// <summary>How long the run lasted, in seconds of gameplay time.</summary>
         public float DurationSeconds { get; }
