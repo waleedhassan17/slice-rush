@@ -311,3 +311,65 @@
 - Scoring and combos can use `FruitSliced`, `BombHit` and `RunResult`. Rush and Calm modes can reuse `RunController`; `GameMode` already lists them.
 - Real audio: `IAudioService.PlaySfx` and `MusicDarkness`, and the `BombArmed` / `BombDisarmed` events, are ready for it.
 - Menus: a Play button should call `RunController.StartRun`, and `RunEnded` is the cue for the game-over screen.
+
+## Day 7: playable vertical slice on Android, the end of Phase 1 (2026-12-19)
+
+### Done
+- **Score:** `ScoreSystem` (pure) runs each cut through a sorted list of `IScoreRule`s (`BasePointsRule` today; Day 8's combos, multipliers and
+  Clean Cuts plug in), fires `ScoreChanged(old, new, reason)`, and keeps the **best score per mode** through `ISaveService`. `SaveData` is **version 2**
+  and migrates from 1 without losing the volumes. `ScorePresenter` counts only while a run is going. `FruitSliced` carries the points and `RunResult`
+  carries `Best`, `IsNewBest` and `Accuracy`.
+- **UI** (uGUI + TextMeshPro, 1920 x 1080 match 0.5, safe area): a **main menu** (Play Survival and the best score), a **HUD** (score with a punch, best, a
+  placeholder pause button and a **leaf-shaped Freshness meter** that leans and browns as it drains), and a **game over card** (PrimeTween scale and fade, the
+  score counting up, a NEW BEST seal, fruit sliced, accuracy and time, **Retry** and **Menu**). `UIRouter` shows **exactly one panel per game state**, and the
+  Android Back button (Escape) goes through it. Day 6's plain bar is gone and `FreshnessPresenter` only hands numbers to the leaf.
+- **Run flow:** the temporary auto-start is deleted; **Play** starts a run, **Retry** starts a fresh one (score 0, Freshness 100, nothing left in play)
+  and **Menu** returns (`RunController.ReturnToMenu`).
+- **Android build:** `tools/build-android.sh` and `.ps1` run `BuildScript.BuildAndroid` in batch mode. Version code = number of git tags, signing from four environment
+  variables (never in a file or a log, and a missing one is named), `-sliceDevelopment` and `-sliceOutput`. **It produced a signed APK**: `SliceRush-0.1.0-6.apk`, 30.6 MB
+  (a development one is 44 MB), arm64-v8a, minimum API 26, package `com.wgames.slicerush`, version code 6 (there were 6 tags). `apksigner verify` passes; I signed it
+  with a throwaway key made in a temporary folder outside the repo, which is not the release key. A development build with no keystore variables is signed with
+  Unity's debug key, and a release build with none of them stops and names all four. The build leaves nothing in `ProjectSettings`. `README.md` has "Creating a keystore".
+- **Mobile settings** (**Slice Rush > Setup > Day 7**): the URP asset has MSAA 2x, no HDR, no shadows, no depth or opaque texture and the SRP Batcher on (checked by a test);
+  ASTC, IL2CPP release, medium stripping, optimised frame pacing; GPU instancing on 19 fruit and bomb materials; a static-batched background.
+- **Frame counter:** a three-finger tap (or F3) shows frames a second, the slowest frame and the 1% low. Off by default and free while hidden.
+- **Phase 1 review** with the refactors it asked for is in `DECISIONS.md`.
+- **Setup:** run twice, the 516 asset, scene, prefab, material, picture, meta, shader and text files (and `ProjectSettings.asset`) were identical (one hash after each of
+  Day 7, Day 7 again, Day 6 again and Day 7 once more). Re-running Day 6 does not bring the old bar back.
+- Tests: **491 EditMode and 142 PlayMode, all passing** (112 EditMode and 10 PlayMode are new). Score points, rule order, ties, overflow and per-mode best saved
+  through the real file service (and a v1 file migrating); panel map, back rules, count-up, safe area, digits, leaf lean, frame counter and three-finger tap; build version
+  from tags, signing rules (names only, never values), build arguments; every UI prefab wired and only buttons blocking the blade; the scene wired; URP, instancing, batching
+  and ASTC. **PlayMode:** the full loop (menu, Play, ten fruit sliced with real swipes, a fatal bomb, the game over card with the right score, NEW BEST and saved best,
+  Retry gives score 0 and Freshness 100, a worse run is not a best, Menu shows the best); exactly one panel in every state; Back in every state; nothing counts outside a run;
+  the punch swells and settles; the leaf leans and stands up again; the Boot scene ends in the menu with Play ready; and scoring allocates nothing.
+- **Checked on purpose:** I broke the code five ways: score rules in the wrong order, a new best on a tie, the router showing the HUD under game over too, Retry not resetting
+  the score, and a version code that isn't the tag count. Each was caught by the tests meant to catch it (9 EditMode failures from the first three, 2 PlayMode failures from the router and the Retry changes), and I restored each one.
+- **Found by the tests and fixed:** a menu button in the middle of the screen ate swipes that started on it (so the Game-scene tests now hide the panels), PrimeTween allocated
+  on a hidden target (so a hidden score isn't tweened), and a build leaves `'{inproject}: '` in the keystore name unless the settings are put back by their serialized field.
+
+### Known bugs
+- **TextMeshPro makes about two small allocations each time the score or the Freshness number changes.** Once per cut or miss, never per frame, but it is the one place
+  the HUD breaks "zero allocations in play", and it has not been looked at on a phone. The allocation test hides the labels. A digit-sprite renderer would fix it.
+- **The pause button does nothing** (it is a placeholder), so Back does nothing during play. There is no way to leave a run except to lose it.
+- **A swipe that starts on the pause button is lost** (it blocks the blade, like every button).
+- **The first APK has not been installed on a phone** (none was attached). It was only checked with `apksigner` and `aapt`.
+- **Unity changes some files by itself** and they are **not in the Day 7 commits**: `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset`,
+  `ProjectSettings/PackageManagerSettings.asset`, `ProjectSettings/MultiplayerManager.asset`, the untracked `ProjectSettings/UIToolkitProjectSettings.asset` and
+  `ProjectSettings/Packages/`, and, after an Android build, the shader-prefilter fields of `Assets/Settings/Mobile_RPAsset.asset`, a list of overrides in
+  `Assets/Settings/DefaultVolumeProfile.asset` and `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`. `.utmp/` (an Android build's scratch folder) is now ignored.
+
+### Not checked yet
+- **I have not seen the game.** Batch mode draws nothing, so the menu, the HUD, the leaf, the game over card and the seal have not been looked at in motion. Colours, sizes and
+  positions are starting values. `PLAYTEST.md` says what to look at.
+- **Nothing has run on a phone.** 60 frames a second, the three-finger tap, the safe area on a notch, the Back button and the feel of every number are unchecked.
+- **Signing is proven only with a throwaway key.** Make your release keystore (README) and build once to check it.
+- **GPU instancing probably does nothing** under the SRP Batcher. It is on, and recorded as unproven.
+- **A first Android build takes minutes** (the release build took 8 minutes, a later development one 6).
+
+### Blocked
+- Nothing.
+
+### Next
+- **Play it on a phone** and write down which numbers are wrong (`PLAYTEST.md`, Day 7).
+- Day 8: combos, multipliers and Clean Cuts are new `IScoreRule`s with a higher order; Day 9: the wave design replaces the temporary spawner rhythm.
+- Before Phase 2, the "To do" list at the end of the Phase 1 review in `DECISIONS.md`: split the HUD from gameplay by events, a real pause, a non-allocating number renderer.
