@@ -148,3 +148,37 @@ Nothing about how this looks has been seen by eye yet, so please look closely.
 The fastest things to change are the numbers in each `FruitData` (`Assets/_Project/ScriptableObjects/Fruits`) and in
 `SliceSettings.asset`.
 
+
+## Day 6: bombs and Freshness
+
+Run **Slice Rush > Setup > Day 6** if you haven't (it is safe to run again), open the **Game** scene and press Play. A run starts
+by itself. Nothing here has been seen by eye yet: all of it was checked by tests and by two screenshots in `Logs/`.
+
+1. **The meter:** the Freshness bar is at the top centre, full, with its number. Let fruit fall. A small fruit (lime, kiwi, plum)
+   should take 12, a medium one 18 and a watermelon 25. Does the loss read at a glance? Is the number too small?
+2. **The puddle:** a missed fruit should leave a purple-pink puddle rising from the bottom edge where it fell, fading over a
+   second. Does it look like a bruise or like a blob? Too strong, too quiet? (`SurvivalRules.asset`, **Puddle** numbers.)
+3. **Chains:** cut three or more fruit in one swipe. Freshness should go up by 4 for each, with the first three paid when the
+   third is cut. Two in a swipe gives nothing, and neither do three in separate swipes. Is this easy enough to do? Is 4 too stingy?
+4. **Low Freshness:** let it fall below 25. The bar should swell and shrink and the number turn orange. (The music does not
+   darken yet: there is no music, only the hook.) Does it feel urgent without being annoying?
+5. **The bomb:** it should be a dark spiky pod with pale-tipped spikes and a pulsing yellow glow, with a little spark at the
+   fuse. Can you tell it from the fruit at once at full speed? Turn the screen to greyscale (or squint): is it still the bomb?
+6. **Cutting a bomb:** the game should freeze for a quarter of a second, a ring should spread, the screen should shake, an
+   explosion should burst, and Freshness should drop by 45. The trail should go grey and cut nothing for 0.6 s, then come back.
+   Try to cut fruit during the stun. Is the freeze too long, the shake too much, the stun fair?
+7. **Game over:** miss fruit until Freshness is 0, or cut a bomb at 45 or less. The screen should fade to a brown tint over
+   0.8 s, everything should hang still, and the run should end. Can you swipe during it? (You shouldn't be able to.)
+   Is the sepia convincing, or just a brown film?
+8. **Starting again:** while playing, select **Systems > Survival** in the Hierarchy, right-click the **Run Controller**
+   header in the Inspector and pick **Start Run**: everything should clear and a new run begin without the scene reloading.
+   **Reset Run** clears and waits, **End Run (Quit)** ends it. (There is no restart button until the menus.)
+9. **Bomb frequency:** no bomb in the first 5 s and never two in one burst in the first 30 s. After that, about one launch in twelve.
+   Too many? Too few? (`SurvivalRules.asset`, **Bombs**.)
+10. **Rules asset:** open `Assets/_Project/ScriptableObjects/SurvivalRules.asset`, right-click its header and pick **Validate**: the
+    Console should say the rules are fine. Change a drain to 50 and see how the game feels. Put it back.
+
+**On a phone, once there is a build:** is the blast smooth at 60 frames a second? Does the shake make you feel ill? Can you
+see the bomb's glow in sunlight?
+
+The fastest things to change are the numbers in `Assets/_Project/ScriptableObjects/SurvivalRules.asset`.
