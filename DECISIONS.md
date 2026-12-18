@@ -414,3 +414,128 @@ Bombs and the Freshness meter.
 - **Existing scene tests start quiet.** The scene now starts a run by itself and a run ends when fruit are missed, which freezes
   the game, so each older test's SetUp calls `QuietScene.Apply()`: cancel the auto-start and reset the run.
 - **`GameSceneDriver`** loads the Game scene with a fake touchscreen and puts fruit and bombs where a test wants them.
+
+## Day 7 (2026-12-19)
+
+### Score
+
+- **A pipeline of score rules, not a formula.** `ScoreSystem` (pure C#) builds a `ScoreContext` for each cut (fruit id, base points,
+  swipe, time) and passes it by `ref` through its `IScoreRule` list, sorted by `Order` with ties kept in the order they were added.
+  Day 7 has one rule, `BasePointsRule` (order 0: points = the fruit's `BasePoints`). Day 8's combos, multipliers and Clean Cuts
+  are new rules with a higher order. Nothing in the system has to change for them.
+- **Points are floored at 0 and capped at `int.MaxValue`.** A rule that makes the points negative or zero adds nothing and fires no event.
+- **`ScoreChanged(old, new, reason)`** is both a C# event on the system and a struct on the bus (reason: Reset, Slice). Reset fires only
+  if the score was not already 0.
+- **Best score per mode, saved through `ISaveService`.** `SaveData` is now **version 2** with a `int[]` of best scores indexed by `GameMode`;
+  `SaveMigrator` step 1 to 2 keeps the volumes and fills the array. A new best means **strictly higher**: matching it is not beating it.
+  The best is settled in `RunController.Finish` *before* `RunEnded` is published, so the game over screen can say "new best".
+- **`FruitSliced` carries `Points`** (an optional last constructor argument, so older tests still compile). It comes from `FruitData.BasePoints`.
+- **`ScorePresenter` counts only while the run is Running** (like Freshness), so nothing counts in the menu or after the end. Without a
+  save service (a scene played on its own) it keeps the best in memory.
+- **`RunResult` gained `Best`, `IsNewBest` and `Accuracy`** (sliced / (sliced + missed), 0 if none).
+
+### UI
+
+- **Pure logic first.** `PanelMap` (state to panel), `BackButtonRules`, `CountUp`, `SafeAreaMath`, `DigitBuffer`, `FpsCounter` and
+  `ThreeFingerTapDetector` have no Unity types in their logic and 60 EditMode tests. The MonoBehaviours around them are thin.
+- **`UIRouter` shows exactly one panel**, chosen by `PanelMap.ForState`. It follows the `GameManager` when there is one; with none (the Game
+  scene played on its own, and most tests) it follows the run (`PanelMap.StateForRun`). It refreshes in `Update` and at once on a state change,
+  and applies the state when it is enabled, because the Game scene loads before the Menu state arrives.
+- **Back (Escape on the new Input System, which is what Android sends) does what the screen asks:** Menu quits the app, Game over returns to the
+  menu, Paused resumes, and **during play it does nothing**, so a stray press can't lose a run. Quitting raises `QuitRequested` first (tests listen);
+  `Application.Quit` is not called in the Editor.
+- **Three panels under the one HUD canvas** (1920 x 1080, match 0.5, safe-area aware) with the sepia overlay kept last so it covers them. The debug
+  overlay is its own canvas above everything.
+- **Only buttons can be hit by the pointer.** `BladeInput` ignores a swipe that starts on anything the pointer can hit, so every label and
+  backdrop has Raycast Target off. An EditMode test checks every prefab. The pause button is drawn but not pressable, so a swipe that starts on
+  it is lost: it is small and in a corner.
+- **The leaf is a generated sprite** drawn with `Image.fillAmount` from the bottom. It leans (up to 35 degrees, towards the middle, away from the
+  pause button) and goes from green to dry brown as it drains; below 25 it swells as Day 6's bar did and the number stays. The number sits on a
+  dark pill under the leaf, because white text on a leaf that is green in one place and brown in another didn't read.
+- **`FreshnessPresenter` no longer draws anything.** It owns the rules and the music and hands `Show(fraction, number)` and `Pulse(...)` to a
+  `LeafMeter`. Day 6's bar and its fields are gone. Day 6 setup now builds only the HUD canvas and the sepia, and re-running it leaves Day 7's HUD alone.
+- **Game over** reads the run's last result when it is shown (not from the event, because the panel is hidden when `RunEnded` fires). The
+  card scales and fades in with PrimeTween; the count-up runs on `FrameTime` so tests see exact frames; the NEW BEST seal pops when the count ends;
+  the buttons wake 0.5 s later. Its title says why it ended.
+- **A text that is hidden is not updated.** TextMeshPro makes a little garbage on every change of text, so `HudView` and `LeafMeter` write only
+  while their text is active and catch up when it comes back. The score is set from a char array (`DigitBuffer`), not a formatted string.
+- **A hidden score is not tweened either.** The allocation test showed PrimeTween allocating about 9 times per punch on a *hidden* target (and
+  none on a shown one), so `HudView` only punches a visible score.
+
+### The three-finger tap and the frame counter
+
+- `ThreeFingerTapDetector` (pure) wants three touches down within 0.25 s and all up within 0.35 s of the first, with less than 40 pixels of
+  movement. `DebugOverlay` feeds it from `Touchscreen.current.touches` (the controls themselves, no EnhancedTouch needed, no allocation) and
+  F3 does the same on a keyboard. `FpsCounter` is a ring of 512 frames over a 1 s window: average, worst frame and 1% low. Hidden, the overlay
+  only looks for the tap. **Not tried on a phone.**
+
+### Mobile settings and the build
+
+- **URP:** the Day 1 asset already had MSAA 2x, no HDR, no shadows and the SRP Batcher; Day 7 setup re-applies and a test checks them, adding no depth or opaque texture.
+  **ASTC** textures (`PlayerSettings.Android.textureCompressionFormats`; the older `androidBuildSubtarget` is not needed), IL2CPP release, medium
+  stripping, incremental GC and optimised frame pacing. The background is **BatchingStatic**. **GPU instancing** is on every fruit and bomb
+  material (19). **Under the SRP Batcher this does little**: the batcher already merges draws of one shader, and instancing only helps a path the
+  batcher doesn't take. It is cheap to have and is recorded here as unproven.
+- **`BuildScript.BuildAndroid`** is the one entry point for `tools/build-android.sh|ps1`. `-sliceDevelopment` makes a development build and
+  `-sliceOutput DIR` changes the folder (default `Builds/Android`, not in git). It exits 0 only if the build succeeded and the file exists.
+- **Version code = the number of git tags** (`BuildVersion`, pure, min 1). Every `day-NN` tag raises it. The name is `SliceRush-<version>-<code>.apk`.
+  The code and the signing are applied for the build only and **put back afterwards**, so a build leaves nothing in `ProjectSettings`.
+- **Signing comes from four environment variables** (`SLICERUSH_KEYSTORE_PATH`, `_KEYSTORE_PASS`, `SLICERUSH_KEY_ALIAS`, `_KEY_PASS`), read by
+  `BuildSigning`. A release build with any missing stops and **names the missing variables**; messages never contain a value. A development build
+  with none uses Unity's debug key; with only some it still fails, because that is always a mistake. Nothing is written to a file.
+
+### Tests
+
+- **The Game scene's own panels are hidden for every game test** (`QuietScene.HideUi`), because a menu button in the middle of the screen
+  swallows swipes that start on it (found when five existing tests lost cuts). UI tests bring them back with `GameSceneDriver.ShowUi`.
+- **UI flow tests build a real `GameManager` and a save file in a temporary folder** and tear both down (waiting a frame, or the next
+  test's manager destroys itself against the old one). Nothing touches the real save.
+- **The allocation test compares two identical sets of swipes, one that cuts and one that doesn't.** The test's own coroutines make a little
+  garbage, and the warm-up has to let the halves pool grow first (cutting two fruit at a time needs more halves than one). The test asserts that
+  no pool grew and that scoring added nothing.
+
+## Phase 1 review (end of Day 7)
+
+Phase 1 was the loop: launch, blade, cut, bombs, Freshness, score, menus, an APK. It is all there and tested. It has not been played on a phone.
+
+### What is solid
+
+- **Pure logic with tests around it.** Freshness, slow motion, spawn rules, the score pipeline, the panel map, back rules, count-up, safe area, the
+  build version and signing are plain C# with no engine types in their logic, and each has its own tests, including failure cases.
+- **Events and pools.** One typed bus, no singletons beyond `GameManager` and `ServiceLocator`, everything in play comes from a pool, and `ReleaseAll`
+  plus the "twenty runs, no drift" test mean a restart never leaks and never reloads the scene.
+- **The allocation tests.** Every system that runs per frame has one, and they have already found three real things (TextMeshPro per text change, PrimeTween on a hidden target, a pool that was too small for two cuts at once).
+- **Time.** All reads of `Time.unscaled*` are in `FrameTime` (audited by grep on Day 7: nothing else reads them), `Time.timeScale` is never touched, and tests run on exact frames.
+- **Setup and tooling.** Every setup runs in batch mode, is idempotent (checked by hashing every asset twice), and the compile treats any warning in our code as an error.
+- **Save.** A versioned file with a migration step that keeps what the player had, tested from a real v1 file.
+
+### What is fragile
+
+- **Two sources of truth for "where are we".** `GameManager.State` and `RunController.State` can disagree (Paused exists in one and not the other), and the router has a
+  second path for a scene with no manager. Both paths are tested, but every new state has to be added in both.
+- **`Gameplay` and `UI` know each other.** `FreshnessPresenter` hands to `LeafMeter` and `HudView` reads `RunController`, in one assembly. It compiles and is clear today. Phase 2 should
+  put what the HUD needs behind the events (`ScoreChanged`, `FreshnessChanged`, `RunStarted`) and split the assembly.
+- **Every Game-scene test needs `QuietScene`.** A new test that forgets it gets a menu in the way or a run that ends under it. It is documented and one call, but easy to miss.
+- **TextMeshPro allocates on every text change** (about two small objects). The score changes on every cut and Freshness on every miss, so **this breaks "zero allocations per frame in play"
+  for the HUD**. It is once per event, not per frame, and may be Editor only, but it is unchecked on a phone. The likely fix is a small digit renderer made of pre-built sprites.
+- **`TemporarySpawner` is still the Day 3 rhythm** (a launch every 0.8 s) until the wave design on Day 9. Pace and difficulty are not designed yet.
+- **No pause.** The pause button is a placeholder and Back does nothing during play, so a player cannot leave a run except by losing it.
+- **Setup order matters.** Day 7 needs Day 6's scene objects and Day 6 no longer makes the meter. Each setup throws a clear message if its input is missing, but a fresh project needs them in order.
+- **The save writes on the main thread** when a run ends. It is a small file, but nobody has timed it on a phone.
+- **Every feel number is a guess.** Freeze, stun, shake, drains, refills, bomb chance, punch size, count-up time, button delay, leaf lean: none has been felt on a device.
+
+### Refactors done now
+
+- Deleted `RunController`'s temporary auto-start and its test workarounds; a run starts from the Play button (or `StartRun`).
+- Moved every HUD piece out of `FreshnessPresenter` into `LeafMeter`; the presenter has the rules and the music only.
+- One place hides the panels for game tests (`QuietScene.HideUi`) and one shows them (`GameSceneDriver.ShowUi`).
+- `RunController.ReturnToMenu` makes Retry and Menu one call each, and `RunResult` carries what the game over screen needs.
+- Audited `Time` reads (clean) and checked the canvas, event system and raycast flags with EditMode tests so the blade can't lose swipes to a label.
+
+### To do before Phase 2
+
+- Split the HUD from gameplay by events only, then into its own assembly.
+- A real pause (state, button, Back) and the `GameManager`/run state sharing one definition.
+- A non-allocating number renderer, or proof from a phone that TextMeshPro's garbage doesn't matter.
+- Put a `LoadViaGameManager` helper into `GameSceneDriver` (the UI tests build it themselves) and give the runs a result builder (`RunResult.From`) so `RunController.Finish` shrinks.
+- Play it on a phone and write down which numbers are wrong.
