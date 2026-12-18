@@ -123,7 +123,7 @@ namespace SliceRush.Gameplay
 
             EventBus.Publish(new FruitSliced(
                 _data.Id, SpawnId, Position, result.Direction, result.SwipeId, result.Time,
-                _data.JuiceColor, _data.JuiceAmount, Radius, _data.SplatterSprite));
+                _data.JuiceColor, _data.JuiceAmount, Radius, _data.SplatterSprite, _data.BasePoints));
 
             if (settings.HitStopEnabled)
             {

@@ -71,8 +71,9 @@ namespace SliceRush.Gameplay
         /// <summary>Creates the event.</summary>
         public FruitSliced(
             string fruitId, int spawnId, Vector2 position, Vector2 direction, int swipeId, double time,
-            Color juiceColor, float juiceAmount, float radius, Sprite splatter)
+            Color juiceColor, float juiceAmount, float radius, Sprite splatter, int points = 0)
         {
+            Points = points;
             Splatter = splatter;
             FruitId = fruitId;
             SpawnId = spawnId;
@@ -114,5 +115,8 @@ namespace SliceRush.Gameplay
 
         /// <summary>The stain to leave on the background. May be null for a fruit that leaves none.</summary>
         public Sprite Splatter { get; }
+
+        /// <summary>The points the fruit is worth before any score rule changes them: its <c>basePoints</c>.</summary>
+        public int Points { get; }
     }
 }
