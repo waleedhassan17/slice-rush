@@ -6,6 +6,8 @@ using SliceRush.Core;
 using SliceRush.Data;
 using SliceRush.Gameplay;
 using SliceRush.Services;
+using SliceRush.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -424,8 +426,9 @@ namespace SliceRush.Tests.PlayMode
 
             // TextMeshPro makes a little garbage each time the number's text changes (a Known issue in PROGRESS.md).
             // That is once per miss, not per frame, and it is not the code under test, so the label is hidden here.
-            GameObject label = GameObject.Find("FreshnessBar/Label");
-            Assert.That(label, Is.Not.Null, "The HUD has its number.");
+            TMP_Text number = _g.Leaf.GetComponentInChildren<TMP_Text>(true);
+            Assert.That(number, Is.Not.Null, "The HUD has its number.");
+            GameObject label = number.gameObject;
             label.SetActive(false);
 
             // Warm up: the first miss makes the event channels and the first low frame sets the music.

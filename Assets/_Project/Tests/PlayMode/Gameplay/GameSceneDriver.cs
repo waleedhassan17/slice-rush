@@ -1,6 +1,7 @@
 using System.Collections;
 using SliceRush.Data;
 using SliceRush.Gameplay;
+using SliceRush.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -42,6 +43,26 @@ namespace SliceRush.Tests.PlayMode
 
         public SepiaFade Sepia { get; private set; }
 
+        public ScorePresenter Score { get; private set; }
+
+        public UIRouter Router { get; private set; }
+
+        public MainMenuPanel Menu { get; private set; }
+
+        public HudView Hud { get; private set; }
+
+        public GameOverPanel GameOver { get; private set; }
+
+        public LeafMeter Leaf { get; private set; }
+
+        public DebugOverlay Debug { get; private set; }
+
+        /// <summary>
+        /// True once <see cref="ShowUi"/> has been called. Until then the panels are hidden, so the game tests can swipe
+        /// anywhere on the screen: a swipe that starts on a button is a press, not a cut.
+        /// </summary>
+        public bool UiOn { get; private set; }
+
         public CameraShake Shake { get; private set; }
 
         public ShockwaveRing Ring { get; private set; }
@@ -78,6 +99,13 @@ namespace SliceRush.Tests.PlayMode
             Splatters = Object.FindAnyObjectByType<SplatterSystem>();
             Juice = Object.FindAnyObjectByType<JuiceSystem>();
             Sepia = Object.FindAnyObjectByType<SepiaFade>(FindObjectsInactive.Include);
+            Score = Object.FindAnyObjectByType<ScorePresenter>();
+            Router = Object.FindAnyObjectByType<UIRouter>();
+            Menu = Object.FindAnyObjectByType<MainMenuPanel>(FindObjectsInactive.Include);
+            Hud = Object.FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
+            GameOver = Object.FindAnyObjectByType<GameOverPanel>(FindObjectsInactive.Include);
+            Leaf = Object.FindAnyObjectByType<LeafMeter>(FindObjectsInactive.Include);
+            Debug = Object.FindAnyObjectByType<DebugOverlay>(FindObjectsInactive.Include);
             Shake = Object.FindAnyObjectByType<CameraShake>();
             Ring = Object.FindAnyObjectByType<ShockwaveRing>(FindObjectsInactive.Include);
             Blade = Object.FindAnyObjectByType<Blade>();
@@ -99,6 +127,14 @@ namespace SliceRush.Tests.PlayMode
             Splatters.Reseed(11);
         }
 
+        /// <summary>Lets the router show the panel for the state the game is in, as in the real game.</summary>
+        public void ShowUi()
+        {
+            UiOn = true;
+            Router.enabled = true;
+            Router.Refresh();
+        }
+
         /// <summary>Puts everything back for the next test.</summary>
         public void Dispose()
         {
@@ -114,6 +150,10 @@ namespace SliceRush.Tests.PlayMode
         {
             Run.StartRun();
             Spawner.StopSpawning();
+            if (UiOn)
+            {
+                Router.Refresh();
+            }
         }
 
         /// <summary>A fruit of the given kind, standing still. An apple is half a unit in radius.</summary>
