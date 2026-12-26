@@ -69,6 +69,8 @@ namespace SliceRush.Gameplay
 
         private bool IsCounting => _run == null || _run.State == RunState.Running;
 
+        private bool IsPaused => _run != null && _run.State == RunState.Paused;
+
         private GameMode Mode => _run != null ? _run.Mode : GameMode.Survival;
 
         /// <summary>The best score of a mode, from the save file.</summary>
@@ -144,16 +146,21 @@ namespace SliceRush.Gameplay
 
         private void Update()
         {
-            // A swipe that ended this frame has had all its cuts counted by now.
-            if (_hasEndedSwipe)
+            // While the game is paused an open chain waits as it is. Closing it now would announce it behind the pause card,
+            // where its popup is not shown. It closes in the first frame after play carries on.
+            if (!IsPaused)
             {
-                _hasEndedSwipe = false;
-                _chains.EndSwipe(_endedSwipe);
-            }
+                // A swipe that ended this frame has had all its cuts counted by now.
+                if (_hasEndedSwipe)
+                {
+                    _hasEndedSwipe = false;
+                    _chains.EndSwipe(_endedSwipe);
+                }
 
-            if (_blade != null)
-            {
-                _chains.Tick(_blade.Now);
+                if (_blade != null)
+                {
+                    _chains.Tick(_blade.Now);
+                }
             }
 
             if (_clock != null && IsCounting)
