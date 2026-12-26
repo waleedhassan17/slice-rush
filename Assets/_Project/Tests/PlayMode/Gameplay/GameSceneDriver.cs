@@ -53,7 +53,15 @@ namespace SliceRush.Tests.PlayMode
 
         public GameOverPanel GameOver { get; private set; }
 
+        public PausePanel Pause { get; private set; }
+
         public LeafMeter Leaf { get; private set; }
+
+        public StreakGauge Gauge { get; private set; }
+
+        public PopupSystem Popups { get; private set; }
+
+        public CleanCutShineSystem Shine { get; private set; }
 
         public DebugOverlay Debug { get; private set; }
 
@@ -104,7 +112,11 @@ namespace SliceRush.Tests.PlayMode
             Menu = Object.FindAnyObjectByType<MainMenuPanel>(FindObjectsInactive.Include);
             Hud = Object.FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
             GameOver = Object.FindAnyObjectByType<GameOverPanel>(FindObjectsInactive.Include);
+            Pause = Object.FindAnyObjectByType<PausePanel>(FindObjectsInactive.Include);
             Leaf = Object.FindAnyObjectByType<LeafMeter>(FindObjectsInactive.Include);
+            Gauge = Object.FindAnyObjectByType<StreakGauge>(FindObjectsInactive.Include);
+            Popups = Object.FindAnyObjectByType<PopupSystem>(FindObjectsInactive.Include);
+            Shine = Object.FindAnyObjectByType<CleanCutShineSystem>(FindObjectsInactive.Include);
             Debug = Object.FindAnyObjectByType<DebugOverlay>(FindObjectsInactive.Include);
             Shake = Object.FindAnyObjectByType<CameraShake>();
             Ring = Object.FindAnyObjectByType<ShockwaveRing>(FindObjectsInactive.Include);
@@ -125,6 +137,16 @@ namespace SliceRush.Tests.PlayMode
             Blade.GetComponent<BladeInput>().UseSource(Source);
             Detector.Reseed(7);
             Splatters.Reseed(11);
+        }
+
+        /// <summary>
+        /// Turns the popups and the glints on, for a test that is about them. The scene comes up with them off, so that the
+        /// tests of other things are not changed by text that appears over a cut.
+        /// </summary>
+        public void ShowEffects()
+        {
+            Popups.enabled = true;
+            Shine.enabled = true;
         }
 
         /// <summary>Lets the router show the panel for the state the game is in, as in the real game.</summary>
@@ -213,6 +235,34 @@ namespace SliceRush.Tests.PlayMode
             }
 
             // A short pause, so the next swipe is a new touch.
+            _scriptTime += 0.016;
+        }
+
+        /// <summary>
+        /// One touch that goes through several points: from the start to each point in turn, taking the given time to get to it.
+        /// A leg that ends where it began is a pause with the finger down.
+        /// </summary>
+        public void SwipePath(Vector2 start, params (Vector2 to, double seconds)[] legs)
+        {
+            _pointerId++;
+            _scriptTime = System.Math.Max(_scriptTime, Source.Now + 0.02);
+            Source.Add(_pointerId, PointerPhase.Down, Camera.main.WorldToScreenPoint(start), _scriptTime);
+            _scriptTime += TouchInterval;
+            Vector2 from = start;
+            for (int leg = 0; leg < legs.Length; leg++)
+            {
+                int samples = System.Math.Max(1, (int)System.Math.Round(legs[leg].seconds / TouchInterval));
+                for (int i = 1; i <= samples; i++)
+                {
+                    bool last = leg == legs.Length - 1 && i == samples;
+                    Vector3 world = Vector2.Lerp(from, legs[leg].to, i / (float)samples);
+                    Source.Add(_pointerId, last ? PointerPhase.Up : PointerPhase.Move, Camera.main.WorldToScreenPoint(world), _scriptTime);
+                    _scriptTime += TouchInterval;
+                }
+
+                from = legs[leg].to;
+            }
+
             _scriptTime += 0.016;
         }
 

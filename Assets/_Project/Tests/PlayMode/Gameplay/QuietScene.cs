@@ -24,7 +24,26 @@ namespace SliceRush.Tests.PlayMode
             }
 
             HideUi();
+            HideEffects();
             return run;
+        }
+
+        /// <summary>
+        /// Stops the popups and the cut glints. A test that is not about them would otherwise see text appear over each
+        /// cut, and the text's allocations would be counted in the tests that check for none. A test that is about them
+        /// turns them back on.
+        /// </summary>
+        public static void HideEffects()
+        {
+            foreach (PopupSystem popups in Object.FindObjectsByType<PopupSystem>(FindObjectsInactive.Include))
+            {
+                popups.enabled = false;
+            }
+
+            foreach (CleanCutShineSystem shine in Object.FindObjectsByType<CleanCutShineSystem>(FindObjectsInactive.Include))
+            {
+                shine.enabled = false;
+            }
         }
 
         /// <summary>Stops the router and hides every panel. A UI test brings them back with the router's Refresh.</summary>
@@ -47,6 +66,11 @@ namespace SliceRush.Tests.PlayMode
             }
 
             foreach (GameOverPanel panel in Object.FindObjectsByType<GameOverPanel>(FindObjectsInactive.Include))
+            {
+                panel.gameObject.SetActive(false);
+            }
+
+            foreach (PausePanel panel in Object.FindObjectsByType<PausePanel>(FindObjectsInactive.Include))
             {
                 panel.gameObject.SetActive(false);
             }
