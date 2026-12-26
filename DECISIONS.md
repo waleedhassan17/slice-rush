@@ -494,6 +494,72 @@ Bombs and the Freshness meter.
   garbage, and the warm-up has to let the halves pool grow first (cutting two fruit at a time needs more halves than one). The test asserts that
   no pool grew and that scoring added nothing.
 
+## Day 8 (2026-12-26)
+
+### The score pipeline
+
+- **One subscriber scores a cut.** `ScorePresenter` listens to `FruitSliced` and is the only place that turns a cut into points, so the chain length is known **before** the rules run
+  (a second listener would race it). It also owns the chain tracker, the Clean Cut tracker and the streak, and publishes `ChainCompleted`, `ChainExtended`, `SliceScored` and `StreakChanged`
+  for everything that only wants to show or play something (popups, glints, and Phase 3's audio and haptics).
+- **Order: base (0), Clean Cut (10), chain (20), multiplier (30).** The multiplier is last on purpose: a streak at x2 doubles the cut's whole worth, bonuses included. The order is a test
+  (the rules are added in a jumbled order and must still run in that order) and so is a 15-scenario table of totals and breakdowns.
+- **The breakdown is by what each rule adds, not by a label on the cut.** `ScoreSystem` runs the rules in order and gives the points each one added to that rule's category (an
+  uncategorised rule counts as Fruit). The four parts therefore **always add up to the total**: a property test checks it on every scenario, and a rule can't forget to report itself.
+  The multiplier's part is the difference its rounding made ("Streak bonus"). It rounds half away from zero, so x1.5 on 1 point is 2.
+- **The chain bonus is paid as it grows (incrementally).** A chain of 3 pays +3 at the third cut, the fourth cut pays +2 more (so 5 in all), the fifth +3 (8 in all). The table in `ScoringConfig`
+  says what a chain of N is worth *in total*; the rule pays the difference from N-1, so the score climbs while you swipe and a chain cut short by a bomb keeps what it had earned.
+  Six or more: the work order says "+2 per extra fruit", which I read as the last table row (5 fruit = 8) plus 2 for every fruit beyond it (6 = 10, 7 = 12, 8 = 14). The word "extra" was
+  ambiguous; this reading keeps the table going up smoothly. It is one number (`ChainPerExtraFruit`) and one array.
+- **Clean Cut is measured in the fruit's own frame.** A fruit moves 0.13 units between two frames, but the Clean Cut window is 15% of an apple's radius, 0.075 units. So the detector measures the cut's entry
+  and exit each relative to where the fruit was at that moment (`FruitAt`) and takes the distance from the fruit's centre to that line (`SliceGeometry.CenterOffset`). Measured in world space, a fast swipe through the exact
+  centre of a fruit on the move would often read as "near the edge". `FruitSliced` carries the offset (-1 = unknown, which is never clean).
+- **15% of the radius is a very small target** (about 3 mm on a phone for an apple). It is the work order's number and it lives in `ScoringConfig`; whether it is too hard is a playtest question. PERFECT EDGE is three clean cuts in a row,
+  then the run starts again at 0 (six in a row is two). A cut that is not clean, a bomb, or a new run resets it. A **miss does not**: nothing was cut.
+- **PERFECT EDGE's popup has no number.** Its 15 points are part of the cut's own "+N" popup, so the same points are not announced twice.
+
+### Chains
+
+- **The scoring chain and Day 6's Freshness chain are different things and disagree.** `FreshnessSystem` still gives back Freshness for 3 or more cuts within **0.6 s** (Day 6, untouched:
+  "never rewrite what exists"). The Slice Chain is 3 or more within **0.25 s** of each other in one swipe. A player can cut a Freshness chain and not a Slice Chain. This is **logged as a follow-up**:
+  Freshness could listen to `ChainCompleted` instead, once the numbers are felt on a phone.
+- **A gap of exactly the window still joins** (`<=`). 0.24 s joins and 0.26 s splits (tests). Two swipes never merge, however close.
+- **A chain is closed in three ways, and reported once:** the swipe ends, no cut for 0.25 s, or a bomb. `BladeEnded` is deferred to the next `Update` of the presenter, because a cut made by a swipe that stops *inside* a fruit
+  arrives after `BladeEnded`, and ending the chain first would lose it. **A bomb closes a chain, it does not throw it away:** three apples and then a bomb are a chain of 3 and keep their +3. The bomb is not a member.
+- **Pitch and haptics are only hooks.** `ChainExtended` carries `PitchSemitones` and `Haptic` (pure `ChainFeedback`: one semitone per cut from the third, capped at 12; medium from 5, heavy from 7). Nothing plays them until Phase 3.
+
+### The streak
+
+- **Time is gameplay time.** The streak counts `GameplayClock.DeltaTime`, so a pause (scale 0), hit-stop and slow motion are counted for what they are: a frozen game does not earn a step.
+- **A miss or a bomb drops one step, not to x1**, and restarts the 15 s. A drop from the first step changes nothing and raises no event. At the top step the timer stays reset (nothing to climb to).
+- **It is a table, not a formula** (`x1, x1.5, x2, x2.5`) and per-mode switches live in `ScoringConfig` (Survival on, Rush on, Calm off). The gauge is hidden when the mode has none. Calm has no clock and no pressure.
+- **The gauge** is a small leaf under the best score that fills towards the next step and goes from green to gold; the multiplier is written beside it. The part that hides is a **child**, so the gauge keeps polling and can come back.
+
+### Popups
+
+- **One system moves them all** (`PopupSystem.Update`), not an `Update` on every popup, on `FrameTime` so hit-stop does not freeze them. They are pooled (12) and, when all are up, the oldest is reused instead of growing the pool.
+- **The layout solver is deterministic and works on swept boxes.** A popup rises, so each popup's box is the space from where it starts to where it will be after its rise; a new popup is placed at the first free spot of a fixed search (up, then
+  down, with 0, +1, -1... steps sideways), clamped to the screen. The search starts from the **clamped** spot: starting from the raw request made every "down" try clamp back onto the same place for a request above the screen (a test found it).
+- **The width is estimated, not measured** (characters x font x a roomy factor), because measuring TextMeshPro would mean generating the mesh before placing. A PlayMode test measures the real renderer bounds of every popup, every frame of a chain of five Clean Cuts, and fails on any overlap
+  and on a real width above the estimate at rest.
+- **A popup ends by shrinking, not by fading.** Fading text needs a vertex colour change every frame (a TextMeshPro mesh rebuild and garbage); scale is a transform change and allocates nothing.
+- **The Clean Cut glint is a sprite that travels with the cut**, not a shine on the cut face of the halves. The halves share material and mesh across fruit and a per-cut face shader would break batching and instancing. The glint is a white four-point star, rotated along the swipe, sized by the fruit, flying with the fruit's own velocity and gravity for 0.35 s. Honest deviation from "a bright shine on the cut face".
+- **Text allocates a little.** TextMeshPro makes garbage per text change and each popup sets its text, so popups add to Day 7's known problem. It is recorded, measured in a test, and the allocation tests that must be zero run with the popups off (`QuietScene`).
+
+### Pause (a Day 7 playtest fix)
+
+- `RunState.Paused`. `RunController.Pause()` (only from Running) saves the clock's scale, sets it to 0 and switches the blade off, so nothing flies, spawns, is cut or counts, and the trail does not draw; `Resume()` puts the scale back; `ReturnToMenu()` from a pause resumes first and then ends the run as a quit, so a best score is kept.
+- **Back now pauses during play** (and resumes in the pause). Day 7's rule, "during play it does nothing", existed only because there was no pause; the Day 7 tests that asserted it were changed on purpose.
+- **The pause screen is its own panel** (`UiPanel.Pause`, one panel per state still holds), so the HUD is hidden while paused. A dim sheet, PAUSED, RESUME and MENU.
+- **A swipe that starts on the pause button is still lost.** The blade ignores a touch that starts on something the pointer can hit, so a button is a press. It is small and in a corner; kept by design.
+- `Time.timeScale` is still never touched: pausing is the gameplay clock's scale.
+
+### Setup and tests
+
+- **The UI parts of Day 8 are in `UiBuilder`**, not in a second pass: the gauge, the pause panel and the Game Over breakdown are part of Day 7's prefabs, and a later Day 7 run must not undo them. `RunDay8` is `ScoringBuilder` and `UiBuilder` together.
+- **Day 7's tests of scores changed where the swipe went through the middle of the apples.** Those swipes are now Clean Cuts and chains, worth more than 1 point. The UI tests that are about screens now swipe 0.3 above the centres (still a clean cut of the fruit, not a Clean Cut), and the run test checks the breakdown. The allocation test keeps the centred swipe on purpose,
+  so Clean Cuts, PERFECT EDGE and the streak are in the path that must allocate nothing.
+- **The glint is a placeholder picture** made by code like every other picture, in `ScoringTextureGenerator`.
+
 ## Phase 1 review (end of Day 7)
 
 Phase 1 was the loop: launch, blade, cut, bombs, Freshness, score, menus, an APK. It is all there and tested. It has not been played on a phone.
