@@ -217,3 +217,40 @@ frame-rate readout.
 - Does a three-finger tap show the readout without also cutting something?
 
 The fastest things to change are `HudView` (punch), `GameOverPanel` (count-up, card and button times) and `LeafMeter` (lean, colours, swell). All are serialized fields on the prefabs in `Assets/_Project/Prefabs/UI`.
+
+
+## Day 8: scoring depth, popups, the streak and the pause
+
+Run **Slice Rush > Setup > Day 8** if you haven't (it is safe to run again; it also brings the Day 7 interface up to date), open `Boot.unity` and press Play.
+**Nothing here has been seen by eye**: popups, the glint, the gauge, the pause card and the breakdown were checked by tests only. The numbers are all starting values in
+`Assets/_Project/ScriptableObjects/ScoringConfig.asset` (and the five `Popups/*.asset` styles). Press **F3** for the frame readout.
+
+1. **A Slice Chain:** launch a few fruit in a row (or wait for a burst) and swipe through three or more in one go. A green **SLICE CHAIN x3 +3** should appear near the middle of the cuts
+   when the swipe ends; five fruit says **x5 +8**. Is "+3 for three" worth the effort? Is the popup easy to read and not in the way? Does a 0.25 s window feel fair, or do you
+   lose chains you thought you made? (`ScoringConfig` > Chain window.)
+2. **A Clean Cut:** aim for the **middle** of a fruit. A cut that passes within 15% of the radius of the centre gets a small **CLEAN CUT** word, +3 and a bright white star where it was cut.
+   Is it hard to hit on purpose? On a phone 15% of an apple is a few millimetres: it may be far too hard, and then raise the fraction (`Clean cut fraction`, try 0.25 to 0.3).
+   Is the star too small, too bright, or invisible against a pale fruit?
+3. **PERFECT EDGE:** make three Clean Cuts in a row (a cut that is not clean, a bomb or a new run starts the count over; a miss does not). **PERFECT EDGE** should appear and the next
+   cut's number include +15. Does it feel earned, or does it never happen?
+4. **No-Drop Streak:** play 15 seconds without missing or cutting a bomb. The small leaf under BEST should fill up and at 15 s say **x1.5**, and a **STREAK x1.5** word should appear
+   at the top. Keep going: x2 at 30 s, x2.5 at 45 s and no more. Then miss a fruit: it should drop **one** step (x2.5 to x2), not to x1; a bomb drops another. Is 15 s the right
+   time? Is it too easy to hold on to the top step? Does the leaf read at a glance, or do you need the number?
+5. **Do the multiplier and the chain stack as you expect?** At x2, a chain of 3 with three Clean Cuts should be worth double the whole of it. Watch the score jump: is it
+   obvious *why* it jumped that much?
+6. **Popups:** do a big swipe through five fruit through their middles. You should get 12 words. **Do they overlap?** Do any land far from the fruit that earned them (the chain word may
+   end up lower on the screen when the middle is crowded)? Is the punch (they swell and shrink in) too much? Do they stay up long enough to read? Look at the screen edges too.
+7. **The pause:** press the **II** button at the top right (it works now). The game should stop dead: fruit hang in the air, the trail stops, a dim card says **PAUSED** with RESUME and
+   MENU. RESUME carries on from the same frame, and the streak did not run while it was paused. MENU leaves the run (a best score reached is kept). Press **Back (Escape)** during play: it pauses.
+   Press it again: it resumes. Is the pause screen too dim, too bright, in the way?
+8. **Game over breakdown:** finish a run that had chains and clean cuts. The card is wider now and has a box on the right: **Fruit, Slice chains, Clean cuts, Streak bonus**, and the
+   four numbers add up to the big score. Do the names make sense? Is the box too small or crowded?
+9. **Calm mode (later):** the streak is off there by design; nothing to check yet.
+10. **Quality:** is anything clipped at the top or the edges, blurry or hard to read in the sun?
+
+**On a phone:** is it still 60 fps when twelve popups, five glints and a chain happen at once (show the readout with a three-finger tap)? Does the first big chain hitch (the popup
+pool is built before play, but the text mesh is made on first use)? Is the pause button easy to hit and hard to press by accident? Does a swipe that starts on it (it is lost) bother you?
+
+The fastest things to change are `ScoringConfig.asset` (the window, the table, the 15%, the 15 s and the steps, the per-mode switches), the five `Popup_*.asset` styles (colours,
+size, punch, rise, life) and `PopupSystem` (padding).
+
