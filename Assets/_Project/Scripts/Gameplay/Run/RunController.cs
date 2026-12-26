@@ -286,7 +286,17 @@ namespace SliceRush.Gameplay
             {
                 RunSeconds += _clock.DeltaTime;
             }
+        }
 
+        // Called by Unity when the app goes to the background (a call, the home button, the screen locking). A run that is
+        // going is paused, so the player comes back to the pause card and not to a game that kept on without them. It never
+        // resumes by itself: coming back is the player's choice. Focus events are not used, since the Editor loses focus often.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                Pause();
+            }
         }
 
         private void OnMissed(FruitMissed missed)
