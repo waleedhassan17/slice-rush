@@ -118,6 +118,12 @@ namespace SliceRush.Gameplay
 
         private void Update()
         {
+            // The words wait with the game: they would otherwise rise and fade over the pause card.
+            if (_run != null && _run.State == RunState.Paused)
+            {
+                return;
+            }
+
             float delta = FrameTime.UnscaledDelta;
             IReadOnlyList<Popup> active = _pool.Active;
 
