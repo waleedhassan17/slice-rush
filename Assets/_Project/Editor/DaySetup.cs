@@ -202,5 +202,33 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Day 7 complete.");
         }
+
+        /// <summary>
+        /// Makes scoring depth: the scoring numbers, the five popup styles, the Clean Cut glint, the popup and glint
+        /// prefabs and their pools, and in the Game scene the popup and shine systems, the streak gauge on the HUD, the
+        /// pause screen and the score breakdown on the Game Over card. Runs the Day 7 interface step too, because the
+        /// gauge, the pause screen and the breakdown are part of the interface and a Day 7 run must not undo them.
+        /// </summary>
+        [MenuItem(MenuRoot + "Day 8", priority = 8)]
+        public static void RunDay8()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            ScoringBuilder.CreateAssets();
+            ScoringBuilder.EnsurePoolEntries();
+            AssetDatabase.SaveAssets();
+
+            UiBuilder.CreateArt();
+            UiBuilder.BuildPrefabs();
+            AssetDatabase.SaveAssets();
+            UiBuilder.BuildInGameScene();
+            ScoringBuilder.BuildInGameScene();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Day 8 complete.");
+        }
     }
 }

@@ -25,6 +25,7 @@ namespace SliceRush.EditorTools
         private const string HudCanvasName = "HUD";
         private const string SepiaName = "Sepia";
         private const string LegacyBarName = "FreshnessBar";
+        private const string StreakName = "Streak";
         private const string EventSystemName = "EventSystem";
         private const string DebugName = "DebugOverlay";
 
@@ -54,7 +55,7 @@ namespace SliceRush.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>Makes the four prefabs, or brings them up to date.</summary>
+        /// <summary>Makes the five prefabs, or brings them up to date.</summary>
         public static void BuildPrefabs()
         {
             Sprite leaf = ProceduralTextures.LoadSprite(AssetPaths.LeafSprite);
@@ -65,12 +66,13 @@ namespace SliceRush.EditorTools
             PrefabAssets.Build(AssetPaths.HudPrefab, (root, _) => ConfigureHud(root, leaf, panel), ui: true);
             PrefabAssets.Build(AssetPaths.MainMenuPrefab, (root, _) => ConfigureMainMenu(root, panel), ui: true);
             PrefabAssets.Build(AssetPaths.GameOverPrefab, (root, _) => ConfigureGameOver(root, badge, panel), ui: true);
+            PrefabAssets.Build(AssetPaths.PausePrefab, (root, _) => ConfigurePause(root, panel), ui: true);
             PrefabAssets.Build(AssetPaths.DebugOverlayPrefab, (root, _) => ConfigureDebug(root, panel), ui: true);
         }
 
         /// <summary>
-        /// Puts the interface in the Game scene and wires it to the run: the three panels under the HUD canvas, the
-        /// router, the score, the Freshness leaf and the event system the buttons need.
+        /// Puts the interface in the Game scene and wires it to the run: the four panels under the HUD canvas, the
+        /// router, the score, the Freshness leaf, the streak gauge and the event system the buttons need.
         /// </summary>
         public static void BuildInGameScene()
         {
@@ -80,6 +82,7 @@ namespace SliceRush.EditorTools
             var hudPrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.HudPrefab);
             var menuPrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.MainMenuPrefab);
             var gameOverPrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.GameOverPrefab);
+            var pausePrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.PausePrefab);
             var debugPrefab = AssetFactory.LoadRequired<GameObject>(AssetPaths.DebugOverlayPrefab);
 
             Transform systemsRoot = SceneBuilder.FindOrCreateRoot(scene, SystemsRootName, out _).transform;
@@ -107,6 +110,7 @@ namespace SliceRush.EditorTools
             GameObject menu = Place(menuPrefab, canvas, 0);
             GameObject hud = Place(hudPrefab, canvas, 1);
             GameObject gameOver = Place(gameOverPrefab, canvas, 2);
+            GameObject pause = Place(pausePrefab, canvas, 3);
             Transform sepia = canvas.Find(SepiaName);
             if (sepia != null)
             {
@@ -116,6 +120,8 @@ namespace SliceRush.EditorTools
             AssetFactory.SetReference(menu.GetComponent<MainMenuPanel>(), "_run", run);
             AssetFactory.SetReference(hud.GetComponent<HudView>(), "_run", run);
             AssetFactory.SetReference(gameOver.GetComponent<GameOverPanel>(), "_run", run);
+            AssetFactory.SetReference(pause.GetComponent<PausePanel>(), "_run", run);
+            AssetFactory.SetReference(hud.GetComponentInChildren<StreakGauge>(true), "_score", score);
             AssetFactory.SetReference(freshness, "_meter", hud.GetComponentInChildren<LeafMeter>(true));
 
             UIRouter router = canvas.gameObject.GetOrAdd<UIRouter>();
@@ -123,11 +129,13 @@ namespace SliceRush.EditorTools
             AssetFactory.SetReference(router, "_mainMenu", menu);
             AssetFactory.SetReference(router, "_hud", hud);
             AssetFactory.SetReference(router, "_gameOver", gameOver);
+            AssetFactory.SetReference(router, "_pause", pause);
 
             // How the scene is saved: the menu is the one on show. The router decides at run time.
             menu.SetActive(true);
             hud.SetActive(false);
             gameOver.SetActive(false);
+            pause.SetActive(false);
 
             PlaceOnRoot(debugPrefab, uiRoot, DebugName);
             BuildEventSystem(systemsRoot);
@@ -156,7 +164,7 @@ namespace SliceRush.EditorTools
             RectTransform pause = UiFactory.Child(safe, "Pause");
             UiFactory.Place(pause, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -32f), new Vector2(96f, 96f));
             Button pauseButton = UiFactory.PushButton(pause, "II", 44f, panel, new Color(0f, 0f, 0f, 0.45f));
-            pauseButton.interactable = false;
+            pauseButton.interactable = true;
 
             // The meter: a leaf that leans as it empties, and the number on a dark pill under it.
             RectTransform meter = UiFactory.Child(safe, "FreshnessLeaf");
@@ -188,9 +196,69 @@ namespace SliceRush.EditorTools
             AssetFactory.SetReference(leafMeter, "_fill", fillImage);
             AssetFactory.SetReference(leafMeter, "_label", number);
 
+            ConfigureStreakGauge(safe, leaf);
+
             AssetFactory.SetReference(view, "_score", scoreText);
             AssetFactory.SetReference(view, "_best", bestText);
             AssetFactory.SetReference(view, "_pause", pauseButton);
+        }
+
+        // The No-Drop Streak: a small leaf that fills towards the next step, and the multiplier beside it. The part that
+        // is hidden in a mode without a streak is a child, so the gauge itself keeps running and can show again.
+        private static void ConfigureStreakGauge(RectTransform safe, Sprite leaf)
+        {
+            RectTransform gauge = UiFactory.Child(safe, StreakName);
+            UiFactory.Place(gauge, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(54f, -204f), new Vector2(300f, 64f));
+            StreakGauge view = gauge.gameObject.GetOrAdd<StreakGauge>();
+
+            RectTransform body = UiFactory.Child(gauge, "Body");
+            UiFactory.Stretch(body);
+
+            RectTransform leafBody = UiFactory.Child(body, "Leaf");
+            UiFactory.Place(leafBody, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(46f, 56f));
+            RectTransform back = UiFactory.Child(leafBody, "Back");
+            UiFactory.Stretch(back);
+            UiFactory.Picture(back, leaf, new Color(0f, 0f, 0f, 0.5f), false);
+            RectTransform fill = UiFactory.Child(leafBody, "Fill");
+            UiFactory.Stretch(fill);
+            Image fillImage = UiFactory.Picture(fill, leaf, new Color(0.55f, 0.8f, 0.3f, 1f), false);
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Vertical;
+            fillImage.fillOrigin = (int)Image.OriginVertical.Bottom;
+            fillImage.fillAmount = 0f;
+
+            RectTransform label = UiFactory.Child(body, "Label");
+            UiFactory.Place(label, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(60f, 0f), new Vector2(220f, 56f));
+            TMP_Text text = UiFactory.Text(label, "x1", 44f, TextAlignmentOptions.Left, Gold, FontStyles.Bold);
+
+            AssetFactory.SetReference(view, "_root", body.gameObject);
+            AssetFactory.SetReference(view, "_fill", fillImage);
+            AssetFactory.SetReference(view, "_label", text);
+        }
+
+        // A dim sheet over the frozen game, with a card: PAUSED, RESUME, MENU.
+        private static void ConfigurePause(GameObject root, Sprite panel)
+        {
+            Stretch(root);
+            PausePanel view = root.GetOrAdd<PausePanel>();
+            Backdrop(root.transform, new Color(0.02f, 0.04f, 0.07f, 0.62f));
+            RectTransform safe = SafeContainer(root.transform);
+
+            RectTransform card = UiFactory.Child(safe, "Card");
+            UiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700f, 600f));
+            UiFactory.Picture(card, panel, new Color(0.09f, 0.14f, 0.21f, 0.96f), false, Image.Type.Sliced);
+
+            TopText(card, "Title", "PAUSED", 96f, -44f, 120f, White);
+
+            RectTransform resume = UiFactory.Child(card, "Resume");
+            UiFactory.Place(resume, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(520f, 130f));
+            Button resumeButton = UiFactory.PushButton(resume, "RESUME", 54f, panel, Green);
+            RectTransform menu = UiFactory.Child(card, "Menu");
+            UiFactory.Place(menu, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 62f), new Vector2(520f, 130f));
+            Button menuButton = UiFactory.PushButton(menu, "MENU", 54f, panel, Blue);
+
+            AssetFactory.SetReference(view, "_resume", resumeButton);
+            AssetFactory.SetReference(view, "_menu", menuButton);
         }
 
         private static void ConfigureMainMenu(GameObject root, Sprite panel)
@@ -228,7 +296,7 @@ namespace SliceRush.EditorTools
             RectTransform safe = SafeContainer(root.transform);
 
             RectTransform card = UiFactory.Child(safe, "Card");
-            UiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 780f));
+            UiFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 840f));
             UiFactory.Picture(card, panel, new Color(0.09f, 0.14f, 0.21f, 0.96f), false, Image.Type.Sliced);
             CanvasGroup group = card.gameObject.GetOrAdd<CanvasGroup>();
 
@@ -237,9 +305,24 @@ namespace SliceRush.EditorTools
             TMP_Text best = TopText(card, "Best", "BEST 0", 40f, -308f, 56f, Dim);
 
             RectTransform stats = UiFactory.Child(card, "Stats");
-            UiFactory.Place(stats, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -384f), new Vector2(700f, 200f));
+            UiFactory.Place(stats, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-290f, -392f), new Vector2(480f, 200f));
             TMP_Text statsText = UiFactory.Text(stats, "Fruit sliced  0\nAccuracy  0%\nTime  0:00", 40f, TextAlignmentOptions.Center, White);
             statsText.lineSpacing = 8f;
+
+            // Where the score came from, beside the stats: the names on the left, the points on the right.
+            RectTransform breakdown = UiFactory.Child(card, "Breakdown");
+            UiFactory.Place(breakdown, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(290f, -372f), new Vector2(500f, 240f));
+            UiFactory.Picture(breakdown, panel, new Color(0f, 0f, 0f, 0.3f), false, Image.Type.Sliced);
+            RectTransform breakdownLabels = UiFactory.Child(breakdown, "Labels");
+            UiFactory.Stretch(breakdownLabels, 24f);
+            TMP_Text breakdownLabelsText = UiFactory.Text(
+                breakdownLabels, "Fruit\nSlice chains\nClean cuts\nStreak bonus", 34f, TextAlignmentOptions.TopLeft, Dim);
+            breakdownLabelsText.lineSpacing = 8f;
+            RectTransform breakdownValues = UiFactory.Child(breakdown, "Values");
+            UiFactory.Stretch(breakdownValues, 24f);
+            TMP_Text breakdownValuesText = UiFactory.Text(
+                breakdownValues, "0\n0\n0\n0", 34f, TextAlignmentOptions.TopRight, White, FontStyles.Bold);
+            breakdownValuesText.lineSpacing = 8f;
 
             RectTransform badgeRect = UiFactory.Child(card, "Badge");
             UiFactory.Place(badgeRect, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-70f, -60f), new Vector2(200f, 200f));
@@ -265,6 +348,8 @@ namespace SliceRush.EditorTools
             AssetFactory.SetReference(view, "_best", best);
             AssetFactory.SetReference(view, "_badge", badgeRect);
             AssetFactory.SetReference(view, "_stats", statsText);
+            AssetFactory.SetReference(view, "_breakdownLabels", breakdownLabelsText);
+            AssetFactory.SetReference(view, "_breakdownValues", breakdownValuesText);
             AssetFactory.SetReference(view, "_retry", retryButton);
             AssetFactory.SetReference(view, "_menu", menuButton);
         }
