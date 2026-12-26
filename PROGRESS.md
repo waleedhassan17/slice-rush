@@ -373,3 +373,62 @@
 - **Play it on a phone** and write down which numbers are wrong (`PLAYTEST.md`, Day 7).
 - Day 8: combos, multipliers and Clean Cuts are new `IScoreRule`s with a higher order; Day 9: the wave design replaces the temporary spawner rhythm.
 - Before Phase 2, the "To do" list at the end of the Phase 1 review in `DECISIONS.md`: split the HUD from gameplay by events, a real pause, a non-allocating number renderer.
+
+
+## Day 8: scoring depth, popups, the streak and a real pause (2026-12-26)
+
+### Day 7 playtest issues, fixed first
+`PROGRESS.md` held no results from playing (nothing has run on a phone), so I took **Day 7's Known bugs** as the list. If you have notes from a real session, give them and they join it.
+- **Fixed: the pause button did nothing and Back did nothing during play.** There is a real pause now (`RunState.Paused`, `RunController.Pause/Resume`, a pause screen with RESUME and MENU, a pressable button, and Back
+  pauses and resumes). Gameplay time stops, the blade is off, the streak does not run, and MENU ends the run as a quit so a best score is kept. Tested in the scene.
+- **Kept, and written down: a swipe that starts on the pause button is lost.** Every button blocks the blade by design, and the button is small and in a corner.
+- **Not fixed: TextMeshPro garbage per text change.** It needs a digit renderer (Phase 2 list). The popups add to it, so it is now measured: about **6 allocations per popup**, with a test budget of 12.
+- **Not fixed (not possible here): the APK has not been installed on a phone.**
+
+### Done
+- **Slice Chain.** `ChainTracker` (pure): 3 or more cuts of one swipe, each within 0.25 s of the one before; closed when the swipe ends, the time runs out or a bomb is cut; reported once as `ChainCompleted(count, centroid, swipeId, bonus)`.
+  Pays a table in `ScoringConfig` (3 = +3, 4 = +5, 5 = +8, then +2 each) **as it grows**. `ChainExtended` carries the pitch and haptic hooks for Phase 3 (events only).
+- **Clean Cut and PERFECT EDGE.** A cut whose line passes within 15% of the fruit's radius from its centre (measured in the fruit's own frame, `SliceGeometry.CenterOffset`) pays +3 and plays a white glint; three in a row pays +15.
+- **No-Drop Streak.** `StreakMultiplier` (pure): x1, x1.5, x2, x2.5, a step every 15 s of gameplay time without a miss or a bomb, one step lost for either, per-mode switches (Survival and Rush on, Calm off). A leaf gauge under BEST shows it.
+- **Score pipeline.** Base (0), Clean Cut (10), chain (20), multiplier (30), each rule's points added to its own part, so the **breakdown** (fruit, chains, clean cuts, streak bonus) always adds up to the score. `RunResult` carries it and **the game over card shows it** in a new box beside the stats.
+- **Popups.** Pooled world-space TextMeshPro popups (`Popup`, `PopupSystem`, five `PopupStyle` assets): "+N", CLEAN CUT, PERFECT EDGE, "SLICE CHAIN x5 +8" and "STREAK x1.5". A layout solver places each as near as it can to where it wants to be without meeting any
+  popup at any moment of both lives (checked every 25 ms as they swell, rise and shrink). A pooled glint for Clean Cuts.
+- **Pause.** See above.
+- **Editor setup.** **Slice Rush > Setup > Day 8** (`RunDay8`) makes `ScoringConfig`, five popup styles, the glint picture, the `Popup`, `CleanCutShine` and `Pause` prefabs, their pool entries, the scene systems and wiring, the HUD gauge and the breakdown box.
+  The UI parts are in `UiBuilder` so a later Day 7 run does not undo them. **Run three times and in the order 8, 7, 6, 8 the 817 asset, scene, prefab, picture, meta and text files (and `ProjectSettings.asset`) were identical every time.**
+- **Docs:** ORIGINALITY rows for Clean Cut, Slice Chain, the No-Drop Streak, the popups and the pause; DECISIONS (Day 8); README; PLAYTEST (Day 8).
+- Tests: **648 EditMode and 165 PlayMode, all passing** (157 EditMode and 23 PlayMode are new). **EditMode:** the chain tracker (0.24 s joins, exactly 0.25 s joins, 0.26 s splits, separate swipes never merge, a bomb closes a chain, a chain is reported once), the Clean Cut thresholds, PERFECT EDGE
+  after exactly three and reset by a non-clean cut or a bomb, the streak's steps up and down, the **15-scenario table** for the pipeline's totals and breakdowns (plus the order test and "the parts always add up"), the config and its validation,
+  the geometry, the popup words, motion and layout, the Day 8 assets and wiring, the panel map and Back rules with Pause. **PlayMode:** a scripted swipe through five apples gives **exactly one `ChainCompleted(5)`** worth 13 (or 43 through the centres), and the real renderer bounds of the 12 popups never overlap in any frame;
+  a pause in the middle of a swipe splits a chain; a bomb closes it in its own frame; Clean Cut, glint and PERFECT EDGE; the streak stepping up by itself after 15 s, scaling a cut, and a miss and a bomb each dropping one step; the gauge; the breakdown on the card adding up; the pause freezing fruit, clock, blade and streak; and the popups' garbage.
+- **Checked on purpose:** I broke the code seven ways: the multiplier before the chain, a chain bonus that is not incremental, `<` for `<=` on the window, the 15% ignored, a miss dropping to x1, the popup layout skipped and a breakdown that does not add up.
+  **All seven were caught** (3, 5, 1, 8, 3, 4 and 4 EditMode failures) and each change was restored.
+- **Found by the tests and fixed:** the layout kept every popup apart by the whole distance it rises, so a burst of twelve filled the screen and the last ones fell back on top of the others (now it compares them over time); the "fewest meetings" count stopped too early and called every spot free once one was (the layout test caught it);
+  a request above the screen made every "down" try clamp to the same place; and the popup pool logged an error each time it was full (it now reuses the oldest).
+
+### Known bugs
+- **A long chain scatters its popups.** Twelve words at once do not fit near the fruit, so some land a long way from where they were earned (the SLICE CHAIN word came out under the fruit in the test). Smaller words, shorter lives or fewer popups per cut are the fixes; a playtest says which.
+- **TextMeshPro makes about 6 allocations per popup** (and two per HUD text change). Not per frame, but it breaks "zero allocations" for every cut. A digit and word renderer would fix it.
+- **The Freshness chain (0.6 s) and the Slice Chain (0.25 s) disagree**, so a player can get one and not the other. Logged in DECISIONS.
+- **A swipe that starts on the pause button is lost** (by design).
+- **The HUD is hidden while paused** (one panel per state).
+- **Unity changes some files by itself** and they are **not in the Day 8 commits** (the same list as Day 7: `LiberationSans SDF.asset`, `PackageManagerSettings.asset`, `MultiplayerManager.asset`, `UIToolkitProjectSettings.asset`, `ProjectSettings/Packages/`, and three files in `Assets/Settings`).
+
+### Not checked yet
+- **I have not seen any of it.** Batch mode draws nothing: the popups, the glint, the gauge, the pause card and the breakdown box have been checked by tests and numbers only. Sizes, colours and positions are starting values. `PLAYTEST.md` says what to look at.
+- **15% of the radius is a very small target** (about 0.075 units on an apple, a few millimetres on a phone). It may make Clean Cuts too rare. It is one number in `ScoringConfig`.
+- **The glint is a travelling star, not a shine on the cut face** of the halves (that would break the halves' shared materials).
+- **Popup widths are an estimate** (a test checks it is at least the real width at rest).
+- **Nothing has run on a phone.** 60 fps with twelve popups, five glints and a chain, and the feel of every number, are unchecked.
+- **Every number is a guess:** the table, 3, 15, 15 s, the steps, 0.25 s, the popup sizes and lives.
+
+### Blocked
+- Nothing.
+
+### Next
+- **Play it** and write down which numbers are wrong (`PLAYTEST.md`, Days 7 and 8).
+- Day 9: the wave design replaces the temporary spawner rhythm; chains will matter more once fruit come in groups.
+- Phase 3: play `ChainExtended`'s pitch and haptic from the audio and haptics services.
+- Before Phase 2: the digit and word renderer (the TextMeshPro garbage), and the HUD split by events.
+- Let Freshness listen to `ChainCompleted` so there is one definition of a chain.
+
