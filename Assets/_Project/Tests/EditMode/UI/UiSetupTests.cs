@@ -63,7 +63,7 @@ namespace SliceRush.Tests.EditMode
             Assert.That(fill.sprite, Is.Not.Null);
 
             var pause = (Button)Field(prefab.GetComponent<HudView>(), "_pause");
-            Assert.That(pause.interactable, Is.False, "The pause button is a placeholder.");
+            Assert.That(pause.interactable, Is.True, "The pause button works.");
         }
 
         [Test]
