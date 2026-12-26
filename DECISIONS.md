@@ -553,6 +553,12 @@ Bombs and the Freshness meter.
 - **A swipe that starts on the pause button is still lost.** The blade ignores a touch that starts on something the pointer can hit, so a button is a press. It is small and in a corner; kept by design.
 - `Time.timeScale` is still never touched: pausing is the gameplay clock's scale.
 
+### QA fixes (before the merge)
+
+- **A paused game does not close a chain.** The presenter skips the swipe-end and timeout checks while the run is Paused (not "while not counting": in the Ending state a chain may still close and show its word). The pending swipe-end stays set until play carries on, so the chain is announced once, after the resume, where its popup can be shown.
+- **Popups wait while paused**, so a word is not seen rising over the pause card. They run on real time otherwise, as before, so a hit-stop still does not freeze them.
+- **The run pauses when the app goes to the background and never resumes by itself.** `OnApplicationPause(true)` calls `Pause()`, which only acts from Running. Coming back shows the pause card and the player chooses. Focus events are not used: the Editor and some phones lose focus for reasons that are not leaving the game.
+
 ### Setup and tests
 
 - **The UI parts of Day 8 are in `UiBuilder`**, not in a second pass: the gauge, the pause panel and the Game Over breakdown are part of Day 7's prefabs, and a later Day 7 run must not undo them. `RunDay8` is `ScoringBuilder` and `UiBuilder` together.
