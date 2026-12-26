@@ -19,6 +19,9 @@ namespace SliceRush.Tests.PlayMode
         private const float Reach = 4.5f;
         private const float SwipeSeconds = 0.3f;
 
+        // The most allocations a popup may cost, TextMeshPro's included. About twice what was measured on the day it was written (6.1).
+        private const float PopupAllocationBudget = 12f;
+
         // How far above the apples' centres the swipe goes when it must not be a Clean Cut: well inside an apple (0.5), well past 15%.
         private const float OffCentre = 0.3f;
 
@@ -365,6 +368,62 @@ namespace SliceRush.Tests.PlayMode
             Assert.That(_g.Popups.ShownCount, Is.GreaterThanOrEqualTo(30), "Each round shows points, glints' words, a PERFECT EDGE and the chain.");
             Assert.That(_g.Popups.Pool.TotalCount, Is.EqualTo(total), "The pool did not grow.");
             Assert.That(_g.Popups.Pool.FreeCount, Is.EqualTo(total));
+        }
+
+        // Five apples through their centres, or a swipe that cuts nothing; then the play area is given time to clear itself.
+        private IEnumerator ChainRound(bool cut)
+        {
+            LineUp(5, 1f);
+            yield return SwipeAcross(cut ? 1f : -2f);
+            _g.Spawner.ClearAll();
+            yield return _g.Seconds(1.6f);
+        }
+
+        [UnityTest]
+        public IEnumerator PopupsAreTheOnlyPartOfScoringThatMakesGarbageAndItIsRecorded()
+        {
+            // TextMeshPro makes a little garbage whenever a text is set (the known Day 7 issue), and every popup sets one. The
+            // scoring itself, the glints and the layout are zero-allocation (the Day 7 test checks that with the popups off); this
+            // measures what the words cost, so the number is written down and a jump in it is noticed.
+            _g.ShowEffects();
+            _g.StartQuietRun();
+            for (int i = 0; i < 3; i++)
+            {
+                yield return ChainRound(true);
+            }
+
+            var baseline = new AllocationMeter();
+            var cutting = new AllocationMeter();
+            var probes = new GameObject("Probes");
+            AllocationProbeStart first = probes.AddComponent<AllocationProbeStart>();
+            AllocationProbeEnd last = probes.AddComponent<AllocationProbeEnd>();
+            int shownBefore = _g.Popups.ShownCount;
+            int glintsBefore = _g.Shine.ShownCount;
+            int growBefore = _g.Popups.Pool.GrowCount + _g.Shine.Pool.GrowCount;
+
+            foreach (bool cut in new[] { false, true })
+            {
+                AllocationMeter meter = cut ? cutting : baseline;
+                first.Meter = meter;
+                last.Meter = meter;
+                for (int round = 0; round < 3; round++)
+                {
+                    yield return ChainRound(cut);
+                }
+            }
+
+            first.Meter = null;
+            last.Meter = null;
+            Object.Destroy(probes);
+
+            int popups = _g.Popups.ShownCount - shownBefore;
+            long extra = cutting.Allocations - baseline.Allocations;
+            Debug.Log(
+                $"[Popups] garbage: {popups} popups and {_g.Shine.ShownCount - glintsBefore} glints cost {extra} allocations over the test's own: "
+                + $"{extra / (float)System.Math.Max(1, popups):0.0} for each popup.");
+            Assert.That(popups, Is.GreaterThanOrEqualTo(36), "Three rounds of twelve.");
+            Assert.That(_g.Popups.Pool.GrowCount + _g.Shine.Pool.GrowCount, Is.EqualTo(growBefore), "No pool made another object.");
+            Assert.That(extra / (float)popups, Is.LessThan(PopupAllocationBudget), "A popup costs more garbage than it did.");
         }
 
         [UnityTest]
