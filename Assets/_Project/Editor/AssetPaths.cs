@@ -57,5 +57,17 @@ namespace SliceRush.EditorTools
         public const string HudPrefab = UiPrefabFolder + "/Hud.prefab";
         public const string GameOverPrefab = UiPrefabFolder + "/GameOver.prefab";
         public const string DebugOverlayPrefab = UiPrefabFolder + "/DebugOverlay.prefab";
+        public const string PausePrefab = UiPrefabFolder + "/Pause.prefab";
+        public const string ScoringConfig = Root + "ScriptableObjects/ScoringConfig.asset";
+        public const string PopupStyleFolder = Root + "ScriptableObjects/Popups";
+        public const string PopupStylePoints = PopupStyleFolder + "/Popup_Points.asset";
+        public const string PopupStyleCleanCut = PopupStyleFolder + "/Popup_CleanCut.asset";
+        public const string PopupStylePerfectEdge = PopupStyleFolder + "/Popup_PerfectEdge.asset";
+        public const string PopupStyleChain = PopupStyleFolder + "/Popup_Chain.asset";
+        public const string PopupStyleStreak = PopupStyleFolder + "/Popup_Streak.asset";
+        public const string ScoringArtFolder = Root + "Art/Scoring";
+        public const string GlintSprite = ScoringArtFolder + "/CleanCutGlint.png";
+        public const string PopupPrefab = Root + "Prefabs/Popup.prefab";
+        public const string CleanCutShinePrefab = Root + "Prefabs/CleanCutShine.prefab";
     }
 }

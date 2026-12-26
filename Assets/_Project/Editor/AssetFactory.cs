@@ -24,6 +24,25 @@ namespace SliceRush.EditorTools
             }
         }
 
+        /// <summary>
+        /// Creates a ScriptableObject asset, unless it exists. <paramref name="configure"/> sets its values through a
+        /// serialized object before it is saved, so the file is the same on the first run and on every run after it, and
+        /// values changed by hand later are kept.
+        /// </summary>
+        public static void CreateAssetIfMissing<T>(string path, Action<SerializedObject> configure) where T : ScriptableObject
+        {
+            if (File.Exists(path))
+            {
+                return;
+            }
+
+            T asset = ScriptableObject.CreateInstance<T>();
+            var serialized = new SerializedObject(asset);
+            configure(serialized);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Create(asset, path);
+        }
+
         /// <summary>Creates a flat-coloured material, unless it exists.</summary>
         public static void CreateUnlitMaterialIfMissing(string path, Color color)
         {
