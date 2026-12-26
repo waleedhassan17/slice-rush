@@ -71,8 +71,12 @@ namespace SliceRush.Gameplay
         /// <summary>Creates the event.</summary>
         public FruitSliced(
             string fruitId, int spawnId, Vector2 position, Vector2 direction, int swipeId, double time,
-            Color juiceColor, float juiceAmount, float radius, Sprite splatter, int points = 0)
+            Color juiceColor, float juiceAmount, float radius, Sprite splatter, int points = 0,
+            float centerOffset = -1f, Vector2 velocity = default, float gravity = 0f)
         {
+            CenterOffset = centerOffset;
+            Velocity = velocity;
+            Gravity = gravity;
             Points = points;
             Splatter = splatter;
             FruitId = fruitId;
@@ -118,5 +122,17 @@ namespace SliceRush.Gameplay
 
         /// <summary>The points the fruit is worth before any score rule changes them: its <c>basePoints</c>.</summary>
         public int Points { get; }
+
+        /// <summary>
+        /// How far from the fruit's centre the blade passed, in world units. Negative if the cutter didn't measure it.
+        /// Compare it with <see cref="Radius"/> to tell a Clean Cut.
+        /// </summary>
+        public float CenterOffset { get; }
+
+        /// <summary>How fast the fruit was moving when it was cut. The cut's effects fly along with it.</summary>
+        public Vector2 Velocity { get; }
+
+        /// <summary>The fruit's downward acceleration, in world units a second a second.</summary>
+        public float Gravity { get; }
     }
 }

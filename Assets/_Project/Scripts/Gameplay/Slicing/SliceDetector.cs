@@ -226,7 +226,9 @@ namespace SliceRush.Gameplay
                     {
                         // The swipe stopped with the blade still inside the fruit, which cuts it.
                         Contact inside = _contacts[contact];
-                        Cut(fruit, contact, SliceResult.Create(inside.Entry, inside.Last, inside.Heading, inside.SwipeId, inside.LastTime));
+                        Cut(fruit, contact, SliceResult.Create(
+                            inside.Entry, inside.Last, inside.Heading, inside.SwipeId, inside.LastTime,
+                            SliceGeometry.CenterOffset(inside.EntryFromCenter, inside.LastFromCenter)));
                         return;
                     }
 
@@ -254,36 +256,46 @@ namespace SliceRush.Gameplay
                         // The blade was inside and now it is not, without a segment that shows it leaving. That only
                         // happens through rounding at the very edge: count it as leaving where it was last inside.
                         Contact inside = _contacts[contact];
-                        Cut(fruit, contact, SliceResult.Create(inside.Entry, inside.Last, inside.Heading, inside.SwipeId, inside.LastTime));
+                        Cut(fruit, contact, SliceResult.Create(
+                            inside.Entry, inside.Last, inside.Heading, inside.SwipeId, inside.LastTime,
+                            SliceGeometry.CenterOffset(inside.EntryFromCenter, inside.LastFromCenter)));
                         return;
                     }
 
                     continue;
                 }
 
+                // Where the blade went in, in the world and from the fruit's own centre at that moment. The fruit moves while
+                // it is cut, so how close to the centre the blade passed is only fair measured from the centre.
                 Vector2 entry;
+                Vector2 entryFromCenter;
                 if (contact >= 0)
                 {
                     entry = _contacts[contact].Entry;
+                    entryFromCenter = _contacts[contact].EntryFromCenter;
                 }
                 else if (hit.StartsInside)
                 {
                     // The swipe began on the fruit, or the fruit was thrown into the blade's path.
                     entry = segment.From.Position;
+                    entryFromCenter = entry - fruitAtFrom;
                 }
                 else
                 {
                     entry = Vector2.Lerp(segment.From.Position, segment.To.Position, (float)hit.EntryT);
+                    double entryTime = segment.From.Time + (hit.EntryT * (segment.To.Time - segment.From.Time));
+                    entryFromCenter = entry - FruitAt(fruit, entryTime, windowStart, windowSpan);
                 }
 
                 if (hit.EndsInside)
                 {
                     if (contact < 0)
                     {
-                        contact = AddContact(fruit, swipeId, entry);
+                        contact = AddContact(fruit, swipeId, entry, entryFromCenter);
                     }
 
                     _contacts[contact].Last = segment.To.Position;
+                    _contacts[contact].LastFromCenter = segment.To.Position - fruitAtTo;
                     _contacts[contact].LastTime = segment.To.Time;
                     _contacts[contact].Heading = heading;
                     continue;
@@ -291,7 +303,9 @@ namespace SliceRush.Gameplay
 
                 Vector2 exit = Vector2.Lerp(segment.From.Position, segment.To.Position, (float)hit.ExitT);
                 double exitTime = segment.From.Time + (hit.ExitT * (segment.To.Time - segment.From.Time));
-                Cut(fruit, contact, SliceResult.Create(entry, exit, heading, swipeId, exitTime));
+                Vector2 exitFromCenter = exit - FruitAt(fruit, exitTime, windowStart, windowSpan);
+                Cut(fruit, contact, SliceResult.Create(
+                    entry, exit, heading, swipeId, exitTime, SliceGeometry.CenterOffset(entryFromCenter, exitFromCenter)));
                 return;
             }
         }
@@ -332,7 +346,7 @@ namespace SliceRush.Gameplay
             return -1;
         }
 
-        private int AddContact(Launchable fruit, int swipeId, Vector2 entry)
+        private int AddContact(Launchable fruit, int swipeId, Vector2 entry, Vector2 entryFromCenter)
         {
             if (_contactCount == _contacts.Length)
             {
@@ -344,7 +358,10 @@ namespace SliceRush.Gameplay
                 Fruit = fruit,
                 SpawnId = fruit.SpawnId,
                 SwipeId = swipeId,
-                Entry = entry
+                Entry = entry,
+                EntryFromCenter = entryFromCenter,
+                Last = entry,
+                LastFromCenter = entryFromCenter
             };
             return _contactCount++;
         }
@@ -410,7 +427,9 @@ namespace SliceRush.Gameplay
             public int SpawnId;
             public int SwipeId;
             public Vector2 Entry;
+            public Vector2 EntryFromCenter;
             public Vector2 Last;
+            public Vector2 LastFromCenter;
             public double LastTime;
             public Vector2 Heading;
         }

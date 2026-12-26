@@ -8,9 +8,15 @@ namespace SliceRush.Gameplay
         // A chord shorter than this says nothing about which way the blade went.
         private const float MinimumChordSquared = 1e-8f;
 
+        private readonly float _centerOffset;
+        private readonly bool _hasCenterOffset;
+
         /// <summary>Creates a result with a direction that is already a unit vector.</summary>
-        public SliceResult(Vector2 entry, Vector2 exit, Vector2 direction, int swipeId, double time)
+        /// <param name="centerOffset">How far from the fruit's centre the blade passed. Negative if it is not known.</param>
+        public SliceResult(Vector2 entry, Vector2 exit, Vector2 direction, int swipeId, double time, float centerOffset = -1f)
         {
+            _centerOffset = centerOffset;
+            _hasCenterOffset = centerOffset >= 0f;
             Entry = entry;
             Exit = exit;
             Direction = direction;
@@ -33,6 +39,15 @@ namespace SliceRush.Gameplay
         /// <summary>When the blade came out, on the blade's clock.</summary>
         public double Time { get; }
 
+        /// <summary>
+        /// How far from the fruit's centre the blade passed, in world units, or -1 if the cutter did not measure it. See
+        /// <see cref="SliceGeometry.CenterOffset"/>.
+        /// </summary>
+        public float CenterOffset => _hasCenterOffset ? _centerOffset : -1f;
+
+        /// <summary>True if <see cref="CenterOffset"/> was measured.</summary>
+        public bool HasCenterOffset => _hasCenterOffset;
+
         /// <summary>The unit vector at a right angle to <see cref="Direction"/> on its left. The halves move apart along it.</summary>
         public Vector2 Normal => new Vector2(-Direction.y, Direction.x);
 
@@ -48,7 +63,9 @@ namespace SliceRush.Gameplay
         /// <param name="fallbackDirection">The blade's direction of travel, used when the chord is too short.</param>
         /// <param name="swipeId">The swipe's number.</param>
         /// <param name="time">When it came out.</param>
-        public static SliceResult Create(Vector2 entry, Vector2 exit, Vector2 fallbackDirection, int swipeId, double time)
+        /// <param name="centerOffset">How far from the fruit's centre the blade passed. Negative if it is not known.</param>
+        public static SliceResult Create(
+            Vector2 entry, Vector2 exit, Vector2 fallbackDirection, int swipeId, double time, float centerOffset = -1f)
         {
             Vector2 chord = exit - entry;
             Vector2 direction;
@@ -65,7 +82,7 @@ namespace SliceRush.Gameplay
                 direction = Vector2.right;
             }
 
-            return new SliceResult(entry, exit, direction, swipeId, time);
+            return new SliceResult(entry, exit, direction, swipeId, time, centerOffset);
         }
     }
 }
