@@ -62,6 +62,11 @@ the HUD canvas with a `UIRouter`, adds the score (`ScorePresenter`) and the even
 Freshness bar with the leaf, and applies the mobile settings: the cheap URP asset, ASTC textures, IL2CPP release, GPU instancing on
 the fruit and bomb materials and a static-batched background.
 
+**Slice Rush > Setup > Day 8** makes scoring depth. It creates `ScoringConfig.asset` (chains, Clean Cuts, the streak), five popup styles
+(`ScriptableObjects/Popups`), the Clean Cut glint picture, the `Popup` and `CleanCutShine` prefabs and their pools, and in the Game scene a `Scoring` object with
+the popup and glint systems, and wires the score to the clock and the blade. It also runs the Day 7 interface step, because the streak gauge, the pause screen
+(`Pause.prefab`) and the score breakdown on the game over card are part of the interface and a later Day 7 run must not undo them.
+
 **Slice Rush > Tools > Capture Bomb Screenshot** writes `Logs/bomb-colour.png` and `Logs/bomb-greyscale.png`. It needs a
 graphics device, so in batch mode leave out `-nographics`.
 
