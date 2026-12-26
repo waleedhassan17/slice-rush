@@ -35,6 +35,13 @@ namespace SliceRush.UI
         [SerializeField] private TMP_Text _best;
         [SerializeField] private RectTransform _badge;
         [SerializeField] private TMP_Text _stats;
+
+        [Tooltip("Where the score came from, one line each: the names. Left-aligned, beside the numbers.")]
+        [SerializeField] private TMP_Text _breakdownLabels;
+
+        [Tooltip("The points of each line of the breakdown. Right-aligned.")]
+        [SerializeField] private TMP_Text _breakdownValues;
+
         [SerializeField] private Button _retry;
         [SerializeField] private Button _menu;
 
@@ -59,6 +66,12 @@ namespace SliceRush.UI
 
         /// <summary>The result the screen shows.</summary>
         public RunResult Result => _result;
+
+        /// <summary>The names of the score's parts, one on each line.</summary>
+        public string BreakdownLabels => _breakdownLabels != null ? _breakdownLabels.text : string.Empty;
+
+        /// <summary>The points of each part, one on each line, in the order of the names.</summary>
+        public string BreakdownValues => _breakdownValues != null ? _breakdownValues.text : string.Empty;
 
         /// <summary>The Retry button.</summary>
         public Button RetryButton => _retry;
@@ -231,10 +244,26 @@ namespace SliceRush.UI
                 _best.text = result.IsNewBest ? "A NEW PERSONAL BEST" : $"BEST {result.Best}";
             }
 
+            WriteBreakdown(result.Breakdown);
+
             if (_stats != null)
             {
                 int seconds = Mathf.FloorToInt(result.DurationSeconds);
                 _stats.text = $"Fruit sliced  {result.FruitsSliced}\nAccuracy  {Mathf.RoundToInt(result.Accuracy * 100f)}%\nTime  {seconds / 60}:{seconds % 60:00}";
+            }
+        }
+
+        // Where the points came from. The four parts add up to the score, so no part is left out.
+        private void WriteBreakdown(ScoreBreakdown parts)
+        {
+            if (_breakdownLabels != null)
+            {
+                _breakdownLabels.text = "Fruit\nSlice chains\nClean cuts\nStreak bonus";
+            }
+
+            if (_breakdownValues != null)
+            {
+                _breakdownValues.text = $"{parts.Fruit}\n{parts.Chains}\n{parts.CleanCuts}\n{parts.MultiplierBonus}";
             }
         }
     }
