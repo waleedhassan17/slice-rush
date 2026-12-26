@@ -243,6 +243,9 @@ Run **Slice Rush > Setup > Day 8** if you haven't (it is safe to run again; it a
 7. **The pause:** press the **II** button at the top right (it works now). The game should stop dead: fruit hang in the air, the trail stops, a dim card says **PAUSED** with RESUME and
    MENU. RESUME carries on from the same frame, and the streak did not run while it was paused. MENU leaves the run (a best score reached is kept). Press **Back (Escape)** during play: it pauses.
    Press it again: it resumes. Is the pause screen too dim, too bright, in the way?
+   **Pause in the middle of things (added by the QA pass):** swipe through three or more fruit and press **II** while your finger is still down (or straight after): any popup on screen
+   should freeze where it is, and after RESUME the **SLICE CHAIN** word should appear then, not be lost. **Put the app in the background** (the home button, or lock the screen) during play, then
+   come back: the PAUSED card should be waiting, and the game should not have run on. It should not resume by itself.
 8. **Game over breakdown:** finish a run that had chains and clean cuts. The card is wider now and has a box on the right: **Fruit, Slice chains, Clean cuts, Streak bonus**, and the
    four numbers add up to the big score. Do the names make sense? Is the box too small or crowded?
 9. **Calm mode (later):** the streak is off there by design; nothing to check yet.
