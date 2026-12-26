@@ -38,6 +38,12 @@ namespace SliceRush.Gameplay
     {
         private readonly List<IScoreRule> _rules = new List<IScoreRule>();
 
+        // What each rule's points are filed as and whether it has state to forget, found once when it is added so a cut
+        // costs no type checks.
+        private readonly List<ScoreCategory> _categories = new List<ScoreCategory>();
+        private readonly List<IScoreRuleState> _states = new List<IScoreRuleState>();
+        private ScoreBreakdown _breakdown;
+
         /// <summary>Creates a system with the base rule, which makes a fruit worth its own points.</summary>
         public ScoreSystem()
             : this(new BasePointsRule())
@@ -65,6 +71,9 @@ namespace SliceRush.Gameplay
         /// <summary>The rules, in the order they run.</summary>
         public IReadOnlyList<IScoreRule> Rules => _rules;
 
+        /// <summary>The score so far, filed by what earned it. Its parts always add up to <see cref="Total"/>.</summary>
+        public ScoreBreakdown Breakdown => _breakdown;
+
         /// <summary>
         /// Adds a rule. It goes after every rule with a lower or equal order, so the order it is added in breaks ties.
         /// </summary>
@@ -82,26 +91,57 @@ namespace SliceRush.Gameplay
             }
 
             _rules.Insert(index, rule);
+            _categories.Insert(index, rule is ICategorisedScoreRule categorised ? categorised.Category : ScoreCategory.Base);
+            if (rule is IScoreRuleState state)
+            {
+                _states.Add(state);
+            }
         }
 
         /// <summary>Scores one cut fruit: runs the rules and adds what they leave.</summary>
         /// <returns>The points awarded, never negative.</returns>
         public int Add(in ScoreContext context)
         {
+            return Add(in context, out _);
+        }
+
+        /// <summary>
+        /// Scores one cut fruit and says what it was worth for. The points each rule adds are filed under that rule's
+        /// category, so the award's parts add up to its points.
+        /// </summary>
+        /// <param name="context">The cut.</param>
+        /// <param name="award">What the cut earned, and what it was.</param>
+        /// <returns>The points awarded, never negative.</returns>
+        public int Add(in ScoreContext context, out ScoreAward award)
+        {
             ScoreContext working = context;
+            var parts = new ScoreBreakdown(0, 0, 0, 0);
             for (int i = 0; i < _rules.Count; i++)
             {
+                int before = working.Points;
                 _rules[i].Apply(ref working);
+                int added = working.Points - before;
+                if (added != 0)
+                {
+                    parts = parts.With(_categories[i], added);
+                }
             }
 
             int points = Math.Max(0, working.Points);
             if (points == 0)
             {
+                award = new ScoreAward(0, default, working.Flags, context.ChainLength, working.Multiplier);
                 return 0;
             }
 
+            _breakdown = _breakdown.With(ScoreCategory.Base, parts.Fruit)
+                .With(ScoreCategory.CleanCut, parts.CleanCuts)
+                .With(ScoreCategory.Chain, parts.Chains)
+                .With(ScoreCategory.Multiplier, parts.MultiplierBonus);
+
             int old = Total;
             Total = (int)Math.Min(int.MaxValue, (long)old + points);
+            award = new ScoreAward(points, parts, working.Flags, context.ChainLength, working.Multiplier);
             Changed?.Invoke(old, Total, ScoreReason.Slice);
             return points;
         }
@@ -109,6 +149,12 @@ namespace SliceRush.Gameplay
         /// <summary>Puts the score back to 0 for a new run. Raises <see cref="Changed"/> only if it was not 0 already.</summary>
         public void Reset()
         {
+            for (int i = 0; i < _states.Count; i++)
+            {
+                _states[i].ResetState();
+            }
+
+            _breakdown = default;
             int old = Total;
             Total = 0;
             if (old != 0)
