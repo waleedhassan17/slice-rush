@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e262c540fd5cd764896ec17b8e0138a1, type: 3}
+  m_Name: Popup_Points
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.PopupStyle
+  _font: {fileID: 0}
+  _topColor: {r: 1, g: 1, b: 1, a: 1}
+  _bottomColor: {r: 1, g: 0.93, b: 0.55, a: 1}
+  _fontSize: 5
+  _punchScale: 0.3
+  _punchSeconds: 0.18
+  _riseDistance: 0.8
+  _lifetime: 0.85
+  _exitFraction: 0.25
+  _bold: 1

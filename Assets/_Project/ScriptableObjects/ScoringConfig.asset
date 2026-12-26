@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 035dbf2028e8755c19349a0bc86cdc76, type: 3}
+  m_Name: ScoringConfig
+  m_EditorClassIdentifier: SliceRush.Runtime::SliceRush.Data.ScoringConfig
+  _chainWindow: 0.25
+  _chainMinimum: 3
+  _chainTiers:
+  - Count: 3
+    Bonus: 3
+  - Count: 4
+    Bonus: 5
+  - Count: 5
+    Bonus: 8
+  _chainPerExtraFruit: 2
+  _cleanCutFraction: 0.15
+  _cleanCutPoints: 3
+  _perfectEdgeRun: 3
+  _perfectEdgePoints: 15
+  _streakStepSeconds: 15
+  _streakSteps:
+  - 1
+  - 1.5
+  - 2
+  - 2.5
+  _streakInSurvival: 1
+  _streakInRush: 1
+  _streakInCalm: 0
