@@ -308,7 +308,9 @@ namespace SliceRush.Tests.PlayMode
             Assert.That(result.BombsHit, Is.EqualTo(1));
             Assert.That(result.Cause, Is.EqualTo(RunEndCause.Quit));
             Assert.That(result.Mode, Is.EqualTo(GameMode.Survival));
-            Assert.That(result.Score, Is.EqualTo(3), "Three apples, one base point each.");
+            Assert.That(result.Breakdown.Fruit, Is.EqualTo(3), "Three apples, one base point each.");
+            Assert.That(result.Breakdown.Chains, Is.EqualTo(3), "Three in one swipe is a Slice Chain: +3.");
+            Assert.That(result.Breakdown.Sum, Is.EqualTo(result.Score), "The parts add up to the score.");
             Assert.That(result.DurationSeconds, Is.EqualTo(_g.Run.RunSeconds).Within(1e-4f));
             Assert.That(result.DurationSeconds, Is.GreaterThan(2f), "Gameplay seconds: the freezes are not counted.");
             Assert.That(_g.Run.LastResult.FruitsSliced, Is.EqualTo(3));
