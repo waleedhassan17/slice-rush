@@ -15,15 +15,18 @@ namespace SliceRush.UI
         ReturnToMenu = 2,
 
         /// <summary>Carry on playing.</summary>
-        Resume = 3
+        Resume = 3,
+
+        /// <summary>Pause the run that is going.</summary>
+        Pause = 4
     }
 
     /// <summary>What Back does in each state of the game. Pure.</summary>
     public static class BackButtonRules
     {
         /// <summary>
-        /// The menu leaves the game, the game-over screen goes to the menu and a paused game resumes. In the middle of a run
-        /// Back does nothing, so a stray press can't throw a run away: pausing comes with a real pause.
+        /// The menu leaves the game, the game-over screen goes to the menu, a paused game resumes and a game that is going
+        /// pauses. Back never throws a run away: leaving it is a second, deliberate press on the pause screen.
         /// </summary>
         public static BackAction Decide(GameState state)
         {
@@ -35,6 +38,8 @@ namespace SliceRush.UI
                     return BackAction.ReturnToMenu;
                 case GameState.Paused:
                     return BackAction.Resume;
+                case GameState.Playing:
+                    return BackAction.Pause;
                 default:
                     return BackAction.None;
             }

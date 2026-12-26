@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 namespace SliceRush.UI
 {
     /// <summary>
-    /// Shows exactly one top-level panel for the state the game is in: the menu, the HUD or the game over screen
+    /// Shows exactly one top-level panel for the state the game is in: the menu, the HUD, the pause screen or the game over screen
     /// (see <see cref="PanelMap"/>). With a <see cref="GameManager"/> it follows the game's state; without one, as in a
     /// scene that is played on its own, it follows the run. It also answers the Android Back button, which the Input
     /// System delivers as the Escape key (see <see cref="BackButtonRules"/>).
@@ -23,6 +23,7 @@ namespace SliceRush.UI
         [SerializeField] private GameObject _mainMenu;
         [SerializeField] private GameObject _hud;
         [SerializeField] private GameObject _gameOver;
+        [SerializeField] private GameObject _pause;
 
         private Action<GameState, GameState> _onState;
         private GameManager _watching;
@@ -76,7 +77,10 @@ namespace SliceRush.UI
                     _run.ReturnToMenu();
                     break;
                 case BackAction.Resume:
-                    GameManager.Instance.TryTransition(GameState.Playing);
+                    _run.Resume();
+                    break;
+                case BackAction.Pause:
+                    _run.Pause();
                     break;
             }
 
@@ -96,6 +100,7 @@ namespace SliceRush.UI
             SetShown(_mainMenu, wanted == UiPanel.MainMenu);
             SetShown(_hud, wanted == UiPanel.Hud);
             SetShown(_gameOver, wanted == UiPanel.GameOver);
+            SetShown(_pause, wanted == UiPanel.Pause);
             bool changed = wanted != Current;
             Current = wanted;
             _applied = true;

@@ -9,8 +9,8 @@ namespace SliceRush.UI
 {
     /// <summary>
     /// The score and the best score at the top left of the screen. The score gives a little punch every time it grows.
-    /// The pause button is a placeholder until pausing exists: it is drawn but can't be pressed. The Freshness leaf is
-    /// a sibling that <see cref="Gameplay.FreshnessPresenter"/> drives.
+    /// The pause button at the top right pauses the run. The Freshness leaf is a sibling that
+    /// <see cref="Gameplay.FreshnessPresenter"/> drives.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HudView : MonoBehaviour
@@ -27,7 +27,7 @@ namespace SliceRush.UI
         [Tooltip("The best score of the mode, under the score.")]
         [SerializeField] private TMP_Text _best;
 
-        [Tooltip("A placeholder: visible but not pressable until pausing is built.")]
+        [Tooltip("Pauses the run.")]
         [SerializeField] private Button _pause;
 
         private readonly char[] _digits = new char[DigitBuffer.Capacity];
@@ -49,17 +49,23 @@ namespace SliceRush.UI
         /// <summary>The pause button.</summary>
         public Button PauseButton => _pause;
 
-        private void Awake()
+        /// <summary>Pauses the run. What the pause button does.</summary>
+        public void PausePressed()
         {
-            if (_pause != null)
+            if (_run != null)
             {
-                _pause.interactable = false;
+                _run.Pause();
             }
         }
 
         private void OnEnable()
         {
             EventBus.Subscribe<ScoreChanged>(OnScoreChanged);
+            if (_pause != null)
+            {
+                _pause.onClick.AddListener(PausePressed);
+            }
+
             ShowScore(_run != null && _run.Score != null ? _run.Score.Total : 0);
             ShowBest();
             ResetPunch();
@@ -68,6 +74,11 @@ namespace SliceRush.UI
         private void OnDisable()
         {
             EventBus.Unsubscribe<ScoreChanged>(OnScoreChanged);
+            if (_pause != null)
+            {
+                _pause.onClick.RemoveListener(PausePressed);
+            }
+
             if (_score != null)
             {
                 Tween.StopAll(_score.rectTransform);

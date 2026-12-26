@@ -11,7 +11,7 @@ namespace SliceRush.Tests.EditMode
         [TestCase(GameState.Boot, UiPanel.None)]
         [TestCase(GameState.Menu, UiPanel.MainMenu)]
         [TestCase(GameState.Playing, UiPanel.Hud)]
-        [TestCase(GameState.Paused, UiPanel.Hud)]
+        [TestCase(GameState.Paused, UiPanel.Pause)]
         [TestCase(GameState.GameOver, UiPanel.GameOver)]
         public void EveryStateHasItsOnePanel(GameState state, UiPanel expected)
         {
@@ -30,6 +30,7 @@ namespace SliceRush.Tests.EditMode
         [TestCase(RunState.Idle, GameState.Menu)]
         [TestCase(RunState.Running, GameState.Playing)]
         [TestCase(RunState.Ending, GameState.Playing)]
+        [TestCase(RunState.Paused, GameState.Paused)]
         [TestCase(RunState.Ended, GameState.GameOver)]
         public void ASceneWithNoGameManagerFollowsTheRun(RunState run, GameState expected)
         {
@@ -41,7 +42,7 @@ namespace SliceRush.Tests.EditMode
     {
         [TestCase(GameState.Boot, BackAction.None)]
         [TestCase(GameState.Menu, BackAction.QuitApp)]
-        [TestCase(GameState.Playing, BackAction.None)]
+        [TestCase(GameState.Playing, BackAction.Pause)]
         [TestCase(GameState.Paused, BackAction.Resume)]
         [TestCase(GameState.GameOver, BackAction.ReturnToMenu)]
         public void BackDoesWhatTheStateNeeds(GameState state, BackAction expected)
