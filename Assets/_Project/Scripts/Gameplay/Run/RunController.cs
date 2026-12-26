@@ -30,9 +30,13 @@ namespace SliceRush.Gameplay
         [SerializeField] private BombBlastPlayer _blast;
         [SerializeField] private BladeStun _stun;
 
+        [Tooltip("Switched off while the run is paused, so nothing is cut. Optional.")]
+        [SerializeField] private Blade _blade;
+
         [Tooltip("The score of the run. Optional: without it the score is always 0.")]
         [SerializeField] private ScorePresenter _score;
 
+        private float _resumeScale = 1f;
         private bool _bombInProgress;
         private Vector2 _lastBombPosition;
         private RunEndCause _cause;
@@ -112,11 +116,68 @@ namespace SliceRush.Gameplay
         }
 
         /// <summary>
+        /// Pauses a run that is going: gameplay time stops, so nothing flies and nothing spawns, the blade is switched off so
+        /// nothing is cut, and with a game manager the game moves to Paused. Does nothing unless the run is going.
+        /// </summary>
+        public void Pause()
+        {
+            if (State != RunState.Running)
+            {
+                return;
+            }
+
+            State = RunState.Paused;
+            _resumeScale = _clock.Scale;
+            _clock.Scale = 0f;
+            if (_blade != null)
+            {
+                _blade.enabled = false;
+            }
+
+            GameManager manager = GameManager.Instance;
+            if (manager != null && manager.State == GameState.Playing)
+            {
+                manager.TryTransition(GameState.Paused);
+            }
+
+            EventBus.Publish(new RunPaused());
+        }
+
+        /// <summary>Carries on a paused run, with gameplay at the speed it had. Does nothing unless the run is paused.</summary>
+        public void Resume()
+        {
+            if (State != RunState.Paused)
+            {
+                return;
+            }
+
+            State = RunState.Running;
+            _clock.Scale = _resumeScale;
+            if (_blade != null)
+            {
+                _blade.enabled = true;
+            }
+
+            GameManager manager = GameManager.Instance;
+            if (manager != null && manager.State == GameState.Paused)
+            {
+                manager.TryTransition(GameState.Playing);
+            }
+
+            EventBus.Publish(new RunResumed());
+        }
+
+        /// <summary>
         /// Leaves the run for the menu: puts the play area back as <see cref="ResetRun"/> does and, with a game manager,
         /// moves the game from GameOver or Paused to the Menu. A run that is still going is ended first, as a quit.
         /// </summary>
         public void ReturnToMenu()
         {
+            if (State == RunState.Paused)
+            {
+                Resume();
+            }
+
             if (State == RunState.Running)
             {
                 EndRun(RunEndCause.Quit);
@@ -144,6 +205,11 @@ namespace SliceRush.Gameplay
             _detector.ClearState();
             _stun.Clear();
             _clock.ResetEffects();
+            if (_blade != null)
+            {
+                _blade.enabled = true;
+            }
+
             _freshness.ResetFreshness();
             if (_score != null)
             {
@@ -282,8 +348,9 @@ namespace SliceRush.Gameplay
             // The best score is settled before anyone hears the run is over, so the game-over screen can say "new best".
             int score = _score != null ? _score.Total : 0;
             ScoreCommit commit = _score != null ? _score.CommitBest(Mode) : default;
+            ScoreBreakdown breakdown = _score != null ? _score.Breakdown : default;
             LastResult = new RunResult(
-                Mode, score, RunSeconds, FruitsSliced, FruitsMissed, BombsHit, _cause, commit.Best, commit.IsNewBest);
+                Mode, score, RunSeconds, FruitsSliced, FruitsMissed, BombsHit, _cause, commit.Best, commit.IsNewBest, breakdown);
 
             GameManager manager = GameManager.Instance;
             if (manager != null && manager.State == GameState.Playing)

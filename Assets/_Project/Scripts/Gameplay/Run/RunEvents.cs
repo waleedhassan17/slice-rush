@@ -31,6 +31,16 @@ namespace SliceRush.Gameplay
         public RunResult Result { get; }
     }
 
+    /// <summary>Published when the player pauses a run that is going.</summary>
+    public readonly struct RunPaused
+    {
+    }
+
+    /// <summary>Published when a paused run goes on.</summary>
+    public readonly struct RunResumed
+    {
+    }
+
     /// <summary>Published when a run is reset, after everything has been put back.</summary>
     public readonly struct RunReset
     {

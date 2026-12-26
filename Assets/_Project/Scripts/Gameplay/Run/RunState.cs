@@ -13,6 +13,9 @@ namespace SliceRush.Gameplay
         Ending = 2,
 
         /// <summary>The ending sequence is over, the result is published and the game is in Game Over.</summary>
-        Ended = 3
+        Ended = 3,
+
+        /// <summary>The player paused a run that was going. Nothing moves, nothing is cut and nothing counts until it resumes.</summary>
+        Paused = 4
     }
 }

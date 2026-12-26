@@ -21,8 +21,9 @@ namespace SliceRush.Gameplay
         /// <summary>Creates a result.</summary>
         public RunResult(
             GameMode mode, int score, float durationSeconds, int fruitsSliced, int fruitsMissed, int bombsHit, RunEndCause cause,
-            int best = 0, bool isNewBest = false)
+            int best = 0, bool isNewBest = false, ScoreBreakdown breakdown = default)
         {
+            Breakdown = breakdown;
             Best = best;
             IsNewBest = isNewBest;
             Mode = mode;
@@ -39,6 +40,11 @@ namespace SliceRush.Gameplay
 
         /// <summary>The score of the run.</summary>
         public int Score { get; }
+
+        /// <summary>
+        /// How the score was made up: fruit, chains, Clean Cuts and the streak bonus. The parts add up to <see cref="Score"/>.
+        /// </summary>
+        public ScoreBreakdown Breakdown { get; }
 
         /// <summary>The best score of the mode, this run included.</summary>
         public int Best { get; }
